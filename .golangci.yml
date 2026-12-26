@@ -1,0 +1,64 @@
+version: "2"
+run:
+  timeout: 5m
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - contextcheck
+    - copyloopvar
+    - depguard
+    - errorlint
+    - gocritic
+    - gosec
+    - misspell
+    - nilerr
+    - noctx
+    - revive
+    - rowserrcheck
+    - unconvert
+    - unparam
+  settings:
+    depguard:
+      rules:
+        domain:
+          files: ["**/internal/*/domain/*.go", "!$test"]
+          list-mode: strict
+          allow:
+            - $gostd
+            - github.com/google/uuid
+            - github.com/frozenlake208/container-management-system/pkg/apperr
+            - github.com/frozenlake208/container-management-system/pkg/contracts
+          deny:
+            - {pkg: net/http, desc: domain code does no I/O}
+            - {pkg: database/sql, desc: domain code does no I/O}
+        app:
+          files: ["**/internal/*/app/*.go", "!$test"]
+          deny:
+            - {pkg: github.com/twmb/franz-go, desc: "publish through the outbox, never from a use case"}
+            - {pkg: github.com/moby/moby, desc: only the docker adapter talks to Docker}
+            - {pkg: google.golang.org/grpc, desc: use a port}
+        docker:
+          files: ["**/*.go", "!**/internal/container/adapters/docker/*.go", "!$test"]
+          deny:
+            - {pkg: github.com/moby/moby, desc: "FR-CS-01: only container-service's docker adapter uses the Docker API"}
+    revive:
+      rules:
+        - {name: exported}
+        - {name: package-comments}
+        - {name: context-as-argument, arguments: [{allowTypesBefore: "*testing.T"}]}
+        - {name: error-return}
+        - {name: error-naming}
+        - {name: indent-error-flow}
+        - {name: unused-parameter}
+  exclusions:
+    generated: strict
+    presets: [std-error-handling]
+    rules:
+      - path: _test\.go
+        linters: [gosec, noctx, bodyclose, contextcheck, unparam]
+formatters:
+  enable: [gofmt, goimports]
+  settings:
+    goimports:
+      local-prefixes: [github.com/frozenlake208/container-management-system]
