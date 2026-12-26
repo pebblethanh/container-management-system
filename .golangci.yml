@@ -28,6 +28,7 @@ linters:
             - github.com/google/uuid
             - github.com/frozenlake208/container-management-system/pkg/apperr
             - github.com/frozenlake208/container-management-system/pkg/contracts
+            - github.com/frozenlake208/container-management-system/pkg/identity
           deny:
             - {pkg: net/http, desc: domain code does no I/O}
             - {pkg: database/sql, desc: domain code does no I/O}
