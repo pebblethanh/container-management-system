@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package cms.monitor.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// MonitorService answers uptime and SLA questions.
+service MonitorService {
+  rpc GetUptime(GetUptimeRequest) returns (GetUptimeResponse);
+}
+
+message GetUptimeRequest {
+  string container_id = 1;
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp to = 3;
+}
+
+message GetUptimeResponse {
+  // Absent when the window holds no up or down probes.
+  optional double uptime_percent = 1;
+  double downtime_minutes = 2;
+  double sla_target = 3;
+  // met, breached or no_data.
+  string status = 4;
+  double error_budget_minutes = 5;
+  int64 samples = 6;
+  int64 excluded_samples = 7;
+  google.protobuf.Timestamp from = 8;
+  google.protobuf.Timestamp to = 9;
+}

@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package cms.user.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// UserService manages users, API keys and quotas.
+service UserService {
+  rpc Authenticate(AuthenticateRequest) returns (AuthenticateResponse);
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
+  rpc CreateAPIKey(CreateAPIKeyRequest) returns (CreateAPIKeyResponse);
+  rpc RevokeAPIKey(RevokeAPIKeyRequest) returns (RevokeAPIKeyResponse);
+  rpc GetQuota(GetQuotaRequest) returns (GetQuotaResponse);
+  rpc SetQuota(SetQuotaRequest) returns (SetQuotaResponse);
+}
+
+message Quota {
+  int32 max_containers = 1;
+  int32 max_cpu_millis = 2;
+  int32 max_memory_mib = 3;
+}
+
+message Usage {
+  int32 containers = 1;
+  int32 cpu_millis = 2;
+  int32 memory_mib = 3;
+}
+
+message User {
+  string id = 1;
+  string email = 2;
+  string role = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message APIKey {
+  string id = 1;
+  string prefix = 2;
+  // The plaintext key, returned only when the key is created.
+  string secret = 3;
+}
+
+message AuthenticateRequest {
+  // SHA-256 of the presented key: the plaintext never leaves the gateway.
+  bytes key_hash = 1;
+}
+
+message AuthenticateResponse {
+  string user_id = 1;
+  string role = 2;
+  string key_id = 3;
+}
+
+message CreateUserRequest {
+  string email = 1;
+  string role = 2;
+  // Defaults to the configured quota when absent.
+  Quota quota = 3;
+}
+
+message CreateUserResponse {
+  User user = 1;
+  APIKey key = 2;
+  Quota quota = 3;
+}
+
+message CreateAPIKeyRequest {
+  string user_id = 1;
+}
+
+message CreateAPIKeyResponse {
+  APIKey key = 1;
+}
+
+message RevokeAPIKeyRequest {
+  string user_id = 1;
+  string key_id = 2;
+}
+
+message RevokeAPIKeyResponse {}
+
+message GetQuotaRequest {
+  string user_id = 1;
+}
+
+message GetQuotaResponse {
+  Quota quota = 1;
+  Usage usage = 2;
+}
+
+message SetQuotaRequest {
+  string user_id = 1;
+  Quota quota = 2;
+}
+
+message SetQuotaResponse {
+  Quota quota = 1;
+  Usage usage = 2;
+}
