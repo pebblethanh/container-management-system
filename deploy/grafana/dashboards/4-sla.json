@@ -374,7 +374,7 @@
      "custom": {
       "align": "auto"
      },
-     "noValue": "\u2013"
+     "noValue": "No container is below its target"
     },
     "overrides": [
      {
@@ -456,6 +456,18 @@
         }
        }
       ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Container"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 340
+       }
+      ]
      }
     ]
    },
@@ -509,7 +521,7 @@
    "id": 6,
    "type": "table",
    "title": "Uptime per container",
-   "description": "Time a user stopped a container on purpose does not count.",
+   "description": "Every container that is being watched. \"no data yet\" means it has not been probed.",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
@@ -563,7 +575,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "cms_container_sla_breached{container_id=~\"$container\"} >= 0",
+     "expr": "(cms_container_sla_breached{container_id=~\"$container\"} and on (container_id) cms_container_uptime_ratio{window=\"30d\"}) or (cms_container_sla_breached{container_id=~\"$container\"} * 0 + 2)",
      "legendFormat": "",
      "range": false,
      "instant": true,
@@ -645,6 +657,11 @@
            "1": {
             "text": "\u2717 breached",
             "color": "#dc3c3d"
+           },
+           "2": {
+            "text": "no data yet",
+            "color": "text",
+            "index": 2
            }
           }
          }
@@ -655,6 +672,18 @@
         "value": {
          "type": "color-text"
         }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Container"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 340
        }
       ]
      }
@@ -759,11 +788,11 @@
     "legend": {
      "showLegend": true,
      "displayMode": "table",
-     "placement": "bottom",
+     "placement": "right",
      "calcs": [
-      "lastNotNull",
-      "max"
-     ]
+      "lastNotNull"
+     ],
+     "width": 400
     },
     "tooltip": {
      "mode": "multi",
@@ -775,7 +804,7 @@
    "id": 8,
    "type": "heatmap",
    "title": "Probe latency",
-   "description": "How long health endpoints take to answer. Darker is more probes.",
+   "description": "How long health endpoints take to answer. Colour shows the number of probes, see the scale below.",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"

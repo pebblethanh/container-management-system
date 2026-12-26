@@ -526,12 +526,9 @@
    "options": {
     "legend": {
      "showLegend": true,
-     "displayMode": "table",
+     "displayMode": "list",
      "placement": "bottom",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
+     "calcs": []
     },
     "tooltip": {
      "mode": "multi",
@@ -595,7 +592,8 @@
       "mode": "fixed",
       "fixedColor": "#338ced"
      },
-     "min": 0
+     "min": 0,
+     "noValue": "No errors"
     },
     "overrides": [
      {
@@ -678,12 +676,9 @@
    "options": {
     "legend": {
      "showLegend": true,
-     "displayMode": "table",
+     "displayMode": "list",
      "placement": "bottom",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
+     "calcs": []
     },
     "tooltip": {
      "mode": "multi",
@@ -830,12 +825,9 @@
    "options": {
     "legend": {
      "showLegend": true,
-     "displayMode": "table",
+     "displayMode": "list",
      "placement": "bottom",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
+     "calcs": []
     },
     "tooltip": {
      "mode": "multi",
@@ -973,12 +965,9 @@
    "options": {
     "legend": {
      "showLegend": true,
-     "displayMode": "table",
+     "displayMode": "list",
      "placement": "bottom",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
+     "calcs": []
     },
     "tooltip": {
      "mode": "multi",
@@ -1116,12 +1105,9 @@
    "options": {
     "legend": {
      "showLegend": true,
-     "displayMode": "table",
+     "displayMode": "list",
      "placement": "bottom",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
+     "calcs": []
     },
     "tooltip": {
      "mode": "multi",
@@ -1258,12 +1244,9 @@
    "options": {
     "legend": {
      "showLegend": true,
-     "displayMode": "table",
+     "displayMode": "list",
      "placement": "bottom",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
+     "calcs": []
     },
     "tooltip": {
      "mode": "multi",
@@ -1324,12 +1307,9 @@
    "options": {
     "legend": {
      "showLegend": true,
-     "displayMode": "table",
+     "displayMode": "list",
      "placement": "bottom",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
+     "calcs": []
     },
     "tooltip": {
      "mode": "multi",
@@ -1359,7 +1339,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval]))",
+     "expr": "1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[1m]))",
      "legendFormat": "CPU",
      "range": true
     }

@@ -1,5 +1,20 @@
 # CMS — Implementation Plan
 
+> **As built.** This plan was accepted as proposed and carried out in full. Where the
+> code differs from the text below, the code and the [ADRs](adr/README.md) are right:
+>
+> - Go 1.27 instead of the version named here ([ADR 0010](adr/0010-go-version.md)).
+> - The chaos tests are Go tests (`test/e2e/chaos_test.go`, `make chaos`), not a shell
+>   script: they need the same API client and assertions as the other tests.
+> - Tools are installed into `bin/` at versions pinned in the `Makefile`, not through
+>   `go tool`, which would add their dependencies to `go.mod`.
+> - The linter `contextcheck` is not enabled.
+> - `internal/gateway` is one package instead of `http`, `middleware` and `clients`.
+> - A step's timeout starts when its command leaves the outbox, not when the step is
+>   planned. Otherwise a Kafka outage undid the requests that were waiting for it.
+>
+> Measurements and the release checklist are in [results.md](results.md).
+
 Source of truth: the PRD (`docs/PRD.md` once exported, Phase 0). This plan turns it into concrete
 decisions, file lists, sequencing and tests. Each phase ends with the PRD's "Done when" check plus the
 extra checks listed here. Requirement IDs (FR-*/NFR-*) are referenced throughout.

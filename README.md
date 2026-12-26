@@ -52,6 +52,8 @@ On a smaller machine `make up-core` starts only the services, Kafka and Postgres
 (about 1 GB). `make down` stops everything but keeps the data and your
 containers; `make clean` deletes both.
 
+![SLA dashboard with one container that crashed](docs/dashboard-sla.png)
+
 ## Use it
 
 `make up` generated a key for the first operator into `.env`. Load it:

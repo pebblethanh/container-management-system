@@ -335,8 +335,8 @@
   {
    "id": 6,
    "type": "stat",
-   "title": "Oldest quiet time",
-   "description": "Seconds since any saga last finished, while some are in flight.",
+   "title": "Stalled for",
+   "description": "Time since a saga last finished while others are waiting. 0 when none is waiting. 10 minutes raises SagaStuck.",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
@@ -545,12 +545,9 @@
    "options": {
     "legend": {
      "showLegend": true,
-     "displayMode": "table",
+     "displayMode": "list",
      "placement": "bottom",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
+     "calcs": []
     },
     "tooltip": {
      "mode": "multi",
@@ -702,12 +699,9 @@
    "options": {
     "legend": {
      "showLegend": true,
-     "displayMode": "table",
+     "displayMode": "list",
      "placement": "bottom",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
+     "calcs": []
     },
     "tooltip": {
      "mode": "multi",
@@ -809,12 +803,9 @@
    "options": {
     "legend": {
      "showLegend": true,
-     "displayMode": "table",
+     "displayMode": "list",
      "placement": "bottom",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
+     "calcs": []
     },
     "tooltip": {
      "mode": "multi",
@@ -916,12 +907,9 @@
    "options": {
     "legend": {
      "showLegend": true,
-     "displayMode": "table",
+     "displayMode": "list",
      "placement": "bottom",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
+     "calcs": []
     },
     "tooltip": {
      "mode": "multi",
@@ -1014,12 +1002,9 @@
    "options": {
     "legend": {
      "showLegend": true,
-     "displayMode": "table",
+     "displayMode": "list",
      "placement": "bottom",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
+     "calcs": []
     },
     "tooltip": {
      "mode": "multi",
@@ -1079,12 +1064,9 @@
    "options": {
     "legend": {
      "showLegend": true,
-     "displayMode": "table",
+     "displayMode": "list",
      "placement": "bottom",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
+     "calcs": []
     },
     "tooltip": {
      "mode": "multi",
