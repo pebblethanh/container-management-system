@@ -117,15 +117,7 @@ func newUser(t *testing.T, containers int) user {
 		"email": "e2e-" + uuid.NewString() + "@example.com", "quota": quota{containers, 100000, 100000},
 	}).into(t, &out)
 	u := user{t: t, base: op.base, key: out.Key.Key, id: out.ID}
-	t.Cleanup(func() {
-		for _, c := range u.list() {
-			if c.State == "RUNNING" || c.State == "STOPPED" || c.State == "FAILED" {
-				if r, err := u.try("DELETE", "/v1/containers/"+c.ID, nil); err != nil || r.status != 202 {
-					t.Logf("cleanup of %s: %v %s", c.ID, err, r.body)
-				}
-			}
-		}
-	})
+	t.Cleanup(func() { u.deleteAll(2 * time.Minute) })
 	return u
 }
 

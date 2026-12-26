@@ -1,0 +1,50 @@
+groups:
+  - name: cms
+    rules:
+      - alert: SLABreached
+        expr: cms_container_sla_breached == 1
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: Container {{ $labels.container_id }} is below its SLA target
+          description: Uptime over the last 30 days is below the target. See the SLA dashboard.
+
+      # "unless … > 0" rather than "== 0": right after a restart of the
+      # orchestrator increase() has no value, which must not reset the alert.
+      - alert: SagaStuck
+        expr: sum(saga_in_flight) > 0 unless sum(increase(saga_finished_total[1m])) > 0
+        for: 10m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $value }} saga(s) in flight and none has finished for 10 minutes"
+          description: Check that Kafka and every service are up, and the consumer lag.
+
+      - alert: SagaNeedsAttention
+        expr: sum by (type) (increase(saga_finished_total{outcome="FAILED_NEEDS_ATTENTION"}[10m])) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: A {{ $labels.type }} saga could not be undone
+          description: Something may be left behind. Find it in the saga dashboard, then see the logs by saga_id.
+
+      - alert: OutboxBacklog
+        expr: outbox_pending_messages > 100
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }} has {{ $value }} unsent messages"
+          description: Kafka is probably unreachable. Messages are safe in the outbox and are sent after recovery.
+
+      - alert: ContainerCrashLoop
+        expr: increase(cms_container_restarts_total[10m]) > 3
+        labels: {severity: warning}
+        annotations:
+          summary: Container {{ $labels.container_id }} keeps crashing
+          description: It came back after a crash {{ $value | printf "%.0f" }} times in 10 minutes.
+
+      - alert: ServiceDown
+        expr: up{job="cms"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.service }} is down"
+          description: Prometheus has not been able to scrape it for a minute.

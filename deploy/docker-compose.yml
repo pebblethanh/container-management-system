@@ -16,6 +16,15 @@ x-env: &env
   KAFKA_BROKERS: kafka:9092
   OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
 
+x-infra: &infra
+  restart: unless-stopped
+  networks: [internal]
+
+x-health: &health
+  interval: 3s
+  timeout: 5s
+  retries: 60
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -145,6 +154,159 @@ services:
       - "127.0.0.1:${GATEWAY_PORT}:8080"
       - "127.0.0.1:9100:9100"
 
+  # --- metrics -------------------------------------------------------------
+
+  prometheus:
+    <<: *infra
+    image: prom/prometheus:v3.5.0
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=15d]
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    healthcheck: {<<: *health, test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/ready"]}
+
+  alertmanager:
+    <<: *infra
+    image: prom/alertmanager:v0.28.1
+    command: [--config.file=/etc/alertmanager/alertmanager.yml, --storage.path=/alertmanager, --cluster.listen-address=]
+    volumes: [./alertmanager:/etc/alertmanager:ro]
+    ports: ["127.0.0.1:9093:9093"]
+    healthcheck: {<<: *health, test: ["CMD", "wget", "-qO-", "http://localhost:9093/-/ready"]}
+
+  grafana:
+    <<: *infra
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      # Anyone on this machine may look; changing things needs the password.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/1-overview.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["127.0.0.1:3000:3000"]
+    healthcheck: {<<: *health, test: ["CMD", "curl", "-fsS", "http://localhost:3000/api/health"]}
+
+  kafka-exporter:
+    <<: *infra
+    image: danielqsj/kafka-exporter:v1.9.0
+    command: ["--kafka.server=kafka:9092", "--topic.filter=^(quota|container)\\..*"]
+    depends_on:
+      kafka: {condition: service_healthy}
+    healthcheck: {<<: *health, test: ["CMD", "wget", "-qO-", "http://localhost:9308/healthz"]}
+
+  node-exporter:
+    <<: *infra
+    image: prom/node-exporter:v1.9.1
+    command: ["--path.rootfs=/host", "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/docker)($$|/)"]
+    pid: host
+    volumes: ["/:/host:ro"]
+    healthcheck: {<<: *health, test: ["CMD", "wget", "-qO-", "http://localhost:9100/"]}
+
+  # Reads cgroups and asks Docker for names (read-only use of the socket, see
+  # docs/adr/0006).
+  cadvisor:
+    <<: *infra
+    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    command: [--docker_only=true, --store_container_labels=false, --housekeeping_interval=15s,
+      "--disable_metrics=percpu,sched,tcp,udp,advtcp,hugetlb,referenced_memory,cpu_topology,resctrl,memory_numa,process"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    healthcheck: {<<: *health, test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]}
+
+  # --- logs ----------------------------------------------------------------
+
+  elasticsearch:
+    <<: *infra
+    image: elasticsearch:8.19.2
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false" # local only: the port is bound to 127.0.0.1
+      xpack.ml.enabled: "false"
+      ingest.geoip.downloader.enabled: "false"
+      cluster.routing.allocation.disk.threshold_enabled: "false"
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+    volumes: [elasticsearch-data:/usr/share/elasticsearch/data]
+    ports: ["127.0.0.1:9200:9200"]
+    healthcheck: {<<: *health, test: ["CMD", "curl", "-fsS", "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=1s"]}
+
+  elasticsearch-setup:
+    image: elastic/filebeat:8.19.2 # for its curl; the image is needed anyway
+    networks: [internal]
+    entrypoint: [/setup/setup-elasticsearch.sh]
+    volumes: [./elk:/setup:ro]
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+
+  logstash:
+    <<: *infra
+    image: logstash:8.19.2
+    environment:
+      LS_JAVA_OPTS: -Xms384m -Xmx384m
+      ENV: ${ENV}
+    volumes:
+      - ./elk/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+      - ./elk/pipeline:/usr/share/logstash/pipeline:ro
+    depends_on:
+      elasticsearch-setup: {condition: service_completed_successfully}
+    healthcheck: {<<: *health, test: ["CMD", "curl", "-fsS", "http://localhost:9600/_node/pipelines/main"]}
+
+  kibana:
+    <<: *infra
+    image: kibana:8.19.2
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      TELEMETRY_ENABLED: "false"
+      XPACK_FLEET_ENABLED: "false"
+      XPACK_SECURITYSOLUTION_ENABLED: "false"
+      XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: local-stack-only-not-a-secret-key
+      NODE_OPTIONS: --max-old-space-size=1024
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+    ports: ["127.0.0.1:5601:5601"]
+    healthcheck: {<<: *health, test: ["CMD", "curl", "-fsS", "http://localhost:5601/api/status"]}
+
+  kibana-setup:
+    image: elastic/filebeat:8.19.2
+    networks: [internal]
+    entrypoint: [/setup/setup-kibana.sh]
+    volumes: [./elk:/setup:ro]
+    depends_on:
+      kibana: {condition: service_healthy}
+
+  filebeat:
+    <<: *infra
+    image: elastic/filebeat:8.19.2
+    user: root # the log files belong to root
+    command: [filebeat, -e, --strict.perms=false]
+    volumes:
+      - ./elk/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - filebeat-data:/usr/share/filebeat/data
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro # to find containers, docs/adr/0006
+    depends_on:
+      logstash: {condition: service_healthy}
+      kibana-setup: {condition: service_completed_successfully}
+    healthcheck: {<<: *health, test: ["CMD", "curl", "-fsS", "http://localhost:5066/"]}
+
+  # --- traces (make up-tracing) --------------------------------------------
+
+  jaeger:
+    <<: *infra
+    profiles: [tracing]
+    image: jaegertracing/jaeger:2.9.0
+    ports: ["127.0.0.1:16686:16686"]
+
 networks:
   internal:
   # Created by `make up`, so managed containers outlive `make down`.
@@ -153,3 +315,7 @@ networks:
 volumes:
   postgres-data:
   kafka-data:
+  prometheus-data:
+  grafana-data:
+  elasticsearch-data:
+  filebeat-data:

@@ -27,7 +27,7 @@ func TestOrchestratorKilledMidSaga_NFR_05_FR_OR_02(t *testing.T) {
 	require.Eventually(t, func() bool {
 		r, err := u.try("GET", "/v1/sagas/"+sagas[0].ID, nil)
 		return err == nil && r.status == 200
-	}, 30*time.Second, 200*time.Millisecond)
+	}, 15*time.Second, 200*time.Millisecond, "the gateway finds the orchestrator again, even at a new address")
 	for _, s := range sagas {
 		u.finish(s.ID, "COMPLETED", 2*time.Minute)
 	}

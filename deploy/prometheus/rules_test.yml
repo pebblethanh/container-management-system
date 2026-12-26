@@ -1,0 +1,100 @@
+# Run with: make test-rules
+rule_files: [rules.yml]
+evaluation_interval: 15s
+tests:
+  - name: SLABreached fires after 5 minutes, not before
+    interval: 15s
+    input_series:
+      - {series: 'cms_container_sla_breached{container_id="a"}', values: '0x4 1x40'}
+      - {series: 'cms_container_sla_breached{container_id="b"}', values: '0x44'}
+    alert_rule_test:
+      - {eval_time: 6m, alertname: SLABreached}
+      - eval_time: 6m30s
+        alertname: SLABreached
+        exp_alerts:
+          - exp_labels: {severity: critical, container_id: a}
+            exp_annotations:
+              summary: Container a is below its SLA target
+              description: Uptime over the last 30 days is below the target. See the SLA dashboard.
+
+  - name: SagaStuck needs 10 minutes without a finished saga
+    interval: 15s
+    input_series:
+      - {series: 'saga_in_flight{type="CreateContainer"}', values: '3x120'}
+      - {series: 'saga_finished_total{type="CreateContainer",outcome="COMPLETED"}', values: '0+1x20 20x100'}
+    alert_rule_test:
+      - {eval_time: 14m, alertname: SagaStuck}
+      - eval_time: 17m
+        alertname: SagaStuck
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: 3 saga(s) in flight and none has finished for 10 minutes
+              description: Check that Kafka and every service are up, and the consumer lag.
+
+  - name: SagaStuck stays quiet when nothing is in flight
+    interval: 15s
+    input_series:
+      - {series: 'saga_in_flight{type="CreateContainer"}', values: '0x120'}
+      - {series: 'saga_finished_total{type="CreateContainer",outcome="COMPLETED"}', values: '5x120'}
+    alert_rule_test:
+      - {eval_time: 25m, alertname: SagaStuck}
+
+  - name: SagaNeedsAttention
+    interval: 15s
+    input_series:
+      - {series: 'saga_finished_total{type="CreateContainer",outcome="FAILED_NEEDS_ATTENTION"}', values: '0x10 1x20'}
+      - {series: 'saga_finished_total{type="CreateContainer",outcome="COMPENSATED"}', values: '0+1x30'}
+    alert_rule_test:
+      - {eval_time: 2m, alertname: SagaNeedsAttention}
+      - eval_time: 4m
+        alertname: SagaNeedsAttention
+        exp_alerts:
+          - exp_labels: {severity: critical, type: CreateContainer}
+            exp_annotations:
+              summary: A CreateContainer saga could not be undone
+              description: Something may be left behind. Find it in the saga dashboard, then see the logs by saga_id.
+
+  - name: OutboxBacklog
+    interval: 15s
+    input_series:
+      - {series: 'outbox_pending_messages{service="orchestrator"}', values: '150x40'}
+      - {series: 'outbox_pending_messages{service="user-service"}', values: '100x40'}
+    alert_rule_test:
+      - {eval_time: 4m, alertname: OutboxBacklog}
+      - eval_time: 6m
+        alertname: OutboxBacklog
+        exp_alerts:
+          - exp_labels: {severity: warning, service: orchestrator}
+            exp_annotations:
+              summary: orchestrator has 150 unsent messages
+              description: Kafka is probably unreachable. Messages are safe in the outbox and are sent after recovery.
+
+  - name: ContainerCrashLoop
+    interval: 15s
+    input_series:
+      - {series: 'cms_container_restarts_total{container_id="a"}', values: '0x4 1x4 2x4 3x4 4x4 5x20'}
+      - {series: 'cms_container_restarts_total{container_id="b"}', values: '0x4 1x4 2x40'}
+    alert_rule_test:
+      - {eval_time: 3m, alertname: ContainerCrashLoop}
+      - eval_time: 10m
+        alertname: ContainerCrashLoop
+        exp_alerts:
+          - exp_labels: {severity: warning, container_id: a}
+            exp_annotations:
+              summary: Container a keeps crashing
+              description: It came back after a crash 5 times in 10 minutes.
+
+  - name: ServiceDown
+    interval: 15s
+    input_series:
+      - {series: 'up{job="cms",service="gateway"}', values: '1x4 0x20'}
+    alert_rule_test:
+      - {eval_time: 2m, alertname: ServiceDown}
+      - eval_time: 3m
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: cms, service: gateway}
+            exp_annotations:
+              summary: gateway is down
+              description: Prometheus has not been able to scrape it for a minute.

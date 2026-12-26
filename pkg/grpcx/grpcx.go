@@ -145,7 +145,9 @@ func ServeListener(ctx context.Context, srv *grpc.Server, lis net.Listener) erro
 // Dial returns a connection that reconnects by itself. Services talk over a
 // private network, so there is no transport security.
 func Dial(addr string) (*grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(addr,
+	// passthrough looks the name up at every dial. gRPC's own DNS resolver does
+	// so at most every 30 s, and a restarted container can have a new address.
+	conn, err := grpc.NewClient("passthrough:///"+addr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
 		grpc.WithConnectParams(grpc.ConnectParams{

@@ -16,7 +16,7 @@ CORE    := postgres kafka user-service orchestrator container-service monitor-se
 PKGS    := ./cmd/... ./internal/... ./pkg/...
 
 .DEFAULT_GOAL := help
-.PHONY: help env up up-core up-tracing down clean ps logs build test test-int test-e2e cover lint sec gen migrate load chaos demo
+.PHONY: help env up up-core up-tracing down clean ps logs build test test-int test-rules test-e2e cover lint sec gen migrate load chaos demo
 
 help: ## List targets
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -60,6 +60,9 @@ test: ## Unit and contract tests
 test-int: ## Integration tests (needs Docker)
 	go test -race -tags=integration -timeout=10m $(PKGS)
 
+test-rules: ## Check the Prometheus configuration and test the alert rules
+	docker run --rm -v $(CURDIR)/deploy/prometheus:/p:ro -w /p --entrypoint sh prom/prometheus:v3.5.0 -c 'promtool check config prometheus.yml && promtool test rules rules_test.yml'
+
 test-e2e: ## End-to-end tests against a running stack
 	go test -tags=e2e -count=1 -timeout=20m ./test/e2e/...
 
@@ -86,8 +89,8 @@ migrate: env bin/migrate ## Apply migrations to the local databases
 load: bin/k6 ## Load tests, NFR-01 to NFR-04
 	./test/load/run.sh
 
-chaos: ## Kill services and pause Kafka mid-saga, NFR-05 and NFR-06
-	./test/chaos/chaos.sh
+chaos: ## Kill services and pause Kafka mid-saga, NFR-05, NFR-06, NFR-11
+	CHAOS=1 go test -tags=e2e -count=1 -timeout=20m -v -run 'NFR_05|NFR_06|NFR_11' ./test/e2e
 
 demo: ## Create containers, break one, watch the alert fire
 	./scripts/demo.sh

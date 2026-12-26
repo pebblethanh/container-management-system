@@ -237,7 +237,7 @@ func (s *Service) report(ctx context.Context, saga domain.Saga, cause string) {
 	case saga.Status == domain.Compensated || saga.Attempt > 1:
 		level = slog.LevelWarn
 	}
-	s.log.Log(ctx, level, "saga advanced", "type", string(saga.Type), "status", string(saga.Status),
+	s.log.Log(ctx, level, "saga advanced", "type", string(saga.Type), "saga_status", string(saga.Status),
 		"step", saga.Step, "attempt", saga.Attempt, "cause", cause, "error", saga.Error)
 	if saga.Status.Terminal() {
 		s.metrics.Finished(saga.Type, string(saga.Status), saga.UpdatedAt.Sub(saga.CreatedAt))
