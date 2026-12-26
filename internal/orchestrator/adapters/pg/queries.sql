@@ -17,10 +17,13 @@ SELECT * FROM sagas WHERE id = $1 FOR UPDATE;
 -- name: LockSagaIfFree :one
 SELECT * FROM sagas WHERE id = $1 FOR UPDATE SKIP LOCKED;
 
+-- A command that is still in the outbox does not time out: Kafka is down, not
+-- the participant. Its time (deadline_at - updated_at) starts when it is sent.
 -- name: DueSagas :many
-SELECT id FROM sagas
-WHERE status IN ('RUNNING_STEP','COMPENSATING') AND deadline_at <= sqlc.arg(now)::timestamptz
-ORDER BY deadline_at LIMIT sqlc.arg(max_rows);
+SELECT s.id FROM sagas s LEFT JOIN outbox o ON o.id = s.outstanding_id
+WHERE s.status IN ('RUNNING_STEP','COMPENSATING') AND s.deadline_at <= sqlc.arg(now)::timestamptz
+  AND (o.id IS NULL OR o.published_at + (s.deadline_at - s.updated_at) <= sqlc.arg(now)::timestamptz)
+ORDER BY s.deadline_at LIMIT sqlc.arg(max_rows);
 
 -- name: InsertStep :exec
 INSERT INTO saga_steps (saga_id, step, name, direction, status, command, attempt, started_at)

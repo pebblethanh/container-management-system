@@ -3,6 +3,7 @@
 package e2e
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"math/rand/v2"
@@ -94,7 +95,10 @@ func TestKillEachService_NFR_05(t *testing.T) {
 			kill()
 			<-done
 			require.Zero(t, u.dockerContainers())
-			require.Eventually(t, func() bool { return u.used() == 0 }, 30*time.Second, 300*time.Millisecond)
+			require.Eventually(t, func() bool { // 503 while the service is starting
+				r, err := u.try("GET", "/v1/me/quota", nil)
+				return err == nil && r.status == 200 && bytes.Contains(r.body, []byte(`"usage":{"containers":0`))
+			}, 30*time.Second, 300*time.Millisecond, "the quota is released")
 		})
 	}
 }

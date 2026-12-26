@@ -72,9 +72,10 @@ func (q *Queries) CountByStatus(ctx context.Context) ([]CountByStatusRow, error)
 }
 
 const dueSagas = `-- name: DueSagas :many
-SELECT id FROM sagas
-WHERE status IN ('RUNNING_STEP','COMPENSATING') AND deadline_at <= $1::timestamptz
-ORDER BY deadline_at LIMIT $2
+SELECT s.id FROM sagas s LEFT JOIN outbox o ON o.id = s.outstanding_id
+WHERE s.status IN ('RUNNING_STEP','COMPENSATING') AND s.deadline_at <= $1::timestamptz
+  AND (o.id IS NULL OR o.published_at + (s.deadline_at - s.updated_at) <= $1::timestamptz)
+ORDER BY s.deadline_at LIMIT $2
 `
 
 type DueSagasParams struct {
@@ -82,6 +83,8 @@ type DueSagasParams struct {
 	MaxRows int32
 }
 
+// A command that is still in the outbox does not time out: Kafka is down, not
+// the participant. Its time (deadline_at - updated_at) starts when it is sent.
 func (q *Queries) DueSagas(ctx context.Context, arg DueSagasParams) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, dueSagas, arg.Now, arg.MaxRows)
 	if err != nil {

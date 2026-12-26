@@ -40,7 +40,8 @@ type Started struct {
 // Store keeps sagas.
 type Store interface {
 	Get(ctx context.Context, id uuid.UUID) (domain.Saga, []domain.StepRecord, error)
-	// Due returns sagas whose deadline has passed, oldest first.
+	// Due returns sagas whose deadline has passed, oldest first. The time a
+	// command spends in the outbox does not count.
 	Due(ctx context.Context, now time.Time, limit int) ([]uuid.UUID, error)
 	// FindKey returns the saga started with key since notBefore, if any.
 	FindKey(ctx context.Context, user uuid.UUID, key string, notBefore time.Time) (*Started, error)

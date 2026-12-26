@@ -25,6 +25,7 @@ jobs:
         with: {go-version-file: go.mod}
       - run: make test
       - run: make cover
+      - run: make test-rules
 
   integration:
     runs-on: ubuntu-latest

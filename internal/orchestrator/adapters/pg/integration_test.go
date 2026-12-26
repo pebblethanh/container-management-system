@@ -45,6 +45,13 @@ func last(t *testing.T, db *pgxpool.Pool) contracts.Envelope {
 	return e
 }
 
+// sent does what the outbox relay does once Kafka has the messages.
+func sent(t *testing.T, db *pgxpool.Pool) {
+	t.Helper()
+	_, err := db.Exec(t.Context(), `UPDATE outbox SET published_at = clock_timestamp() WHERE published_at IS NULL`)
+	require.NoError(t, err)
+}
+
 func reply(t *testing.T, s *app.Service, cmd contracts.Envelope, p contracts.Payload) {
 	t.Helper()
 	r, err := cmd.Reply(p, time.Now())
@@ -93,6 +100,7 @@ func TestScannersDoNotCollide_FR_OR_03(t *testing.T) {
 		_, err := s.StartCreate(t.Context(), caller, sp, nil)
 		require.NoError(t, err)
 	}
+	sent(t, db)
 	time.Sleep(20 * time.Millisecond)
 	slow := newService(t, db, time.Hour) // so that the undo commands do not expire as well
 	var wg sync.WaitGroup
@@ -112,6 +120,28 @@ func TestScannersDoNotCollide_FR_OR_03(t *testing.T) {
 	require.NoError(t, err)
 	require.InDelta(t, 40, in[0].Value, 0)
 	require.Len(t, in, 2, "types without sagas report zero")
+}
+
+// While Kafka is down a command waits in the outbox. That time does not count
+// against the step, so the request is carried out after the outage.
+func TestDeadlineStartsWhenCommandIsSent_NFR_06_FR_OR_03(t *testing.T) {
+	t.Parallel()
+	db := testutil.Database(t, "orchestrator")
+	const step = 500 * time.Millisecond
+	s := newService(t, db, step)
+	_, err := s.StartCreate(t.Context(), caller, spec(), nil)
+	require.NoError(t, err)
+	due := func() int {
+		ids, err := pg.New(db).Due(t.Context(), time.Now(), 10)
+		require.NoError(t, err)
+		return len(ids)
+	}
+	time.Sleep(step + 100*time.Millisecond)
+	require.Zero(t, due(), "not sent yet")
+	sent(t, db)
+	require.Zero(t, due(), "just sent: the participant gets its full time")
+	time.Sleep(step + 100*time.Millisecond)
+	require.Equal(t, 1, due())
 }
 
 func TestConcurrentRequestsWithOneKey_FR_GW_06(t *testing.T) {
