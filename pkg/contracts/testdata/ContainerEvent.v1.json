@@ -1,0 +1,20 @@
+{
+  "message_id": "00000000-0000-0000-0000-000000000009",
+  "type": "ContainerEvent",
+  "version": 1,
+  "occurred_at": "2026-12-09T14:00:00Z",
+  "payload": {
+    "kind": "died",
+    "container_id": "01000000-0000-7000-8000-000000000002",
+    "owner_id": "01000000-0000-7000-8000-000000000001",
+    "name": "web-1",
+    "state": "RUNNING",
+    "host": "cms-x",
+    "health_path": "/",
+    "health_port": 80,
+    "sla_target": 99.5,
+    "health": "none",
+    "exit_code": 137,
+    "occurred_at": "2026-12-09T14:00:00Z"
+  }
+}

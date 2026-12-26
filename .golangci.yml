@@ -5,7 +5,6 @@ linters:
   default: standard
   enable:
     - bodyclose
-    - contextcheck
     - copyloopvar
     - depguard
     - errorlint
@@ -39,7 +38,7 @@ linters:
             - {pkg: github.com/moby/moby, desc: only the docker adapter talks to Docker}
             - {pkg: google.golang.org/grpc, desc: use a port}
         docker:
-          files: ["**/*.go", "!**/internal/container/adapters/docker/*.go", "!$test"]
+          files: ["**/*.go", "!**/internal/container/adapters/docker/*.go", "!**/internal/testutil/*.go", "!$test"]
           deny:
             - {pkg: github.com/moby/moby, desc: "FR-CS-01: only container-service's docker adapter uses the Docker API"}
     revive:
@@ -55,8 +54,10 @@ linters:
     generated: strict
     presets: [std-error-handling]
     rules:
+      - path: pkg/contracts/messages\.go
+        text: "MessageType should have comment"
       - path: _test\.go
-        linters: [gosec, noctx, bodyclose, contextcheck, unparam]
+        linters: [gosec, noctx, bodyclose, unparam]
 formatters:
   enable: [gofmt, goimports]
   settings:

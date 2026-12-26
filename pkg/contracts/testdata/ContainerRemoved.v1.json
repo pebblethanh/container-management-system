@@ -1,0 +1,7 @@
+{
+  "message_id": "00000000-0000-0000-0000-000000000009",
+  "type": "ContainerRemoved",
+  "version": 1,
+  "occurred_at": "2026-12-09T14:00:00Z",
+  "payload": {}
+}

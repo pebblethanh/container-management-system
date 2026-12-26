@@ -1,0 +1,29 @@
+{
+  "message_id": "00000000-0000-0000-0000-000000000009",
+  "type": "PullImage",
+  "version": 1,
+  "occurred_at": "2026-12-09T14:00:00Z",
+  "payload": {
+    "container_id": "01000000-0000-7000-8000-000000000002",
+    "owner_id": "01000000-0000-7000-8000-000000000001",
+    "spec": {
+      "name": "web-1",
+      "image": "nginx:1.27",
+      "cpu_millis": 500,
+      "memory_mib": 256,
+      "ports": [
+        {
+          "container": 80,
+          "host": 0,
+          "protocol": "tcp"
+        }
+      ],
+      "env": {
+        "APP_ENV": "dev"
+      },
+      "health_path": "/",
+      "restart_policy": "unless-stopped",
+      "sla_target": 99.5
+    }
+  }
+}
