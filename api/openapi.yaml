@@ -1,0 +1,549 @@
+openapi: 3.0.3
+info:
+  title: Container Management System
+  version: "1.0"
+  description: |
+    Create and manage Docker containers.
+
+    Creating and deleting a container are workflows: the API answers `202` with a
+    `saga_id` and a `Location` to poll until the status is `COMPLETED`, or `COMPENSATED` when it failed and was undone.
+    Everything else is synchronous.
+
+    Send your API key in the `X-API-Key` header. Every response carries an
+    `X-Request-ID`; quote it when you report a problem.
+servers: [{url: /}]
+security: [{ApiKey: []}]
+tags:
+  - {name: containers}
+  - {name: sagas}
+  - {name: quotas}
+  - {name: admin, description: Needs the operator role}
+  - {name: health}
+
+paths:
+  /v1/containers:
+    post:
+      tags: [containers]
+      summary: Create and start a container
+      operationId: createContainer
+      parameters: [{$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ContainerSpec"}
+      responses:
+        "202": {$ref: "#/components/responses/SagaStarted"}
+        default: {$ref: "#/components/responses/Problem"}
+    get:
+      tags: [containers]
+      summary: List containers, newest first
+      operationId: listContainers
+      parameters:
+        - name: state
+          in: query
+          description: Only this state. Without it, deleted containers are left out.
+          schema: {$ref: "#/components/schemas/ContainerState"}
+        - {name: page_size, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+        - {name: page_token, in: query, description: The `next_page_token` of the previous page, schema: {type: string}}
+        - {name: owner, in: query, description: "Operators only: a user ID, or `all`", schema: {type: string}}
+      responses:
+        "200":
+          description: One page
+          headers: {X-Request-ID: {$ref: "#/components/headers/RequestID"}}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [containers, next_page_token]
+                properties:
+                  containers: {type: array, items: {$ref: "#/components/schemas/Container"}}
+                  next_page_token: {type: string, description: Empty on the last page}
+        default: {$ref: "#/components/responses/Problem"}
+
+  /v1/containers/{id}:
+    parameters: [{$ref: "#/components/parameters/ID"}]
+    get:
+      tags: [containers]
+      summary: Details and latest stats
+      operationId: getContainer
+      responses:
+        "200":
+          description: The container; `stats` is null unless it is running
+          headers: {X-Request-ID: {$ref: "#/components/headers/RequestID"}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ContainerDetails"}
+        default: {$ref: "#/components/responses/Problem"}
+    delete:
+      tags: [containers]
+      summary: Delete a container
+      operationId: deleteContainer
+      parameters: [{$ref: "#/components/parameters/IdempotencyKey"}]
+      responses:
+        "202": {$ref: "#/components/responses/SagaStarted"}
+        default: {$ref: "#/components/responses/Problem"}
+
+  /v1/containers/{id}/start:
+    parameters: [{$ref: "#/components/parameters/ID"}]
+    post:
+      tags: [containers]
+      summary: Start a stopped or crashed container
+      operationId: startContainer
+      responses:
+        "200": {$ref: "#/components/responses/Container"}
+        default: {$ref: "#/components/responses/Problem"}
+
+  /v1/containers/{id}/stop:
+    parameters:
+      - {$ref: "#/components/parameters/ID"}
+      - {$ref: "#/components/parameters/Timeout"}
+    post:
+      tags: [containers]
+      summary: Stop a container
+      description: Time while stopped does not count against the SLA.
+      operationId: stopContainer
+      responses:
+        "200": {$ref: "#/components/responses/Container"}
+        default: {$ref: "#/components/responses/Problem"}
+
+  /v1/containers/{id}/restart:
+    parameters:
+      - {$ref: "#/components/parameters/ID"}
+      - {$ref: "#/components/parameters/Timeout"}
+    post:
+      tags: [containers]
+      summary: Restart a container
+      operationId: restartContainer
+      responses:
+        "200": {$ref: "#/components/responses/Container"}
+        default: {$ref: "#/components/responses/Problem"}
+
+  /v1/containers/{id}/logs:
+    parameters: [{$ref: "#/components/parameters/ID"}]
+    get:
+      tags: [containers]
+      summary: Read or follow the log
+      operationId: getContainerLogs
+      parameters:
+        - {name: tail, in: query, description: How many lines from the end, schema: {type: integer, minimum: 0, maximum: 10000, default: 200}}
+        - {name: follow, in: query, description: Keep sending new lines as server-sent events, schema: {type: boolean, default: false}}
+      responses:
+        "200":
+          description: |
+            Without `follow`, a JSON document. With it, a `text/event-stream` whose events are
+            `stdout` and `stderr` (one line each), `end` when the container stops and
+            `error` (a problem document) when the stream breaks.
+          headers: {X-Request-ID: {$ref: "#/components/headers/RequestID"}}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [lines]
+                properties:
+                  lines:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [stream, line]
+                      properties:
+                        stream: {type: string, enum: [stdout, stderr]}
+                        line: {type: string}
+            text/event-stream:
+              schema: {type: string}
+        default: {$ref: "#/components/responses/Problem"}
+
+  /v1/containers/{id}/stats:
+    parameters: [{$ref: "#/components/parameters/ID"}]
+    get:
+      tags: [containers]
+      summary: CPU, memory and network use
+      operationId: getContainerStats
+      responses:
+        "200":
+          description: The latest sample, at most a few seconds old
+          headers: {X-Request-ID: {$ref: "#/components/headers/RequestID"}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Stats"}
+        default: {$ref: "#/components/responses/Problem"}
+
+  /v1/containers/{id}/uptime:
+    parameters: [{$ref: "#/components/parameters/ID"}]
+    get:
+      tags: [containers]
+      summary: Uptime against the SLA target
+      operationId: getContainerUptime
+      parameters:
+        - {name: from, in: query, description: Defaults to 30 days before `to`, schema: {type: string, format: date-time}}
+        - {name: to, in: query, description: Defaults to now, schema: {type: string, format: date-time}}
+      responses:
+        "200":
+          description: The report
+          headers: {X-Request-ID: {$ref: "#/components/headers/RequestID"}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Uptime"}
+        default: {$ref: "#/components/responses/Problem"}
+
+  /v1/sagas/{id}:
+    parameters: [{$ref: "#/components/parameters/ID"}]
+    get:
+      tags: [sagas]
+      summary: Status and history of a workflow
+      operationId: getSaga
+      responses:
+        "200":
+          description: The saga
+          headers: {X-Request-ID: {$ref: "#/components/headers/RequestID"}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Saga"}
+        default: {$ref: "#/components/responses/Problem"}
+
+  /v1/me/quota:
+    get:
+      tags: [quotas]
+      summary: My quota and current usage
+      operationId: getMyQuota
+      responses:
+        "200": {$ref: "#/components/responses/QuotaReport"}
+        default: {$ref: "#/components/responses/Problem"}
+
+  /v1/admin/users:
+    post:
+      tags: [admin]
+      summary: Create a user with a first API key
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email: {type: string, example: dev@example.com}
+                role: {type: string, enum: [developer, operator], default: developer}
+                quota: {$ref: "#/components/schemas/Quota"}
+      responses:
+        "201":
+          description: The user. The key is shown only here.
+          headers: {X-Request-ID: {$ref: "#/components/headers/RequestID"}}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [id, email, role, created_at, quota, key]
+                properties:
+                  id: {type: string, format: uuid}
+                  email: {type: string}
+                  role: {type: string, enum: [developer, operator]}
+                  created_at: {type: string, format: date-time}
+                  quota: {$ref: "#/components/schemas/Quota"}
+                  key: {$ref: "#/components/schemas/APIKey"}
+        default: {$ref: "#/components/responses/Problem"}
+
+  /v1/admin/users/{id}/quota:
+    parameters: [{$ref: "#/components/parameters/ID"}]
+    get:
+      tags: [admin]
+      summary: A user's quota and usage
+      operationId: getUserQuota
+      responses:
+        "200": {$ref: "#/components/responses/QuotaReport"}
+        default: {$ref: "#/components/responses/Problem"}
+    put:
+      tags: [admin]
+      summary: Replace a user's quota
+      description: Lowering it below current usage keeps existing containers and blocks new ones.
+      operationId: setUserQuota
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Quota"}
+      responses:
+        "200": {$ref: "#/components/responses/QuotaReport"}
+        default: {$ref: "#/components/responses/Problem"}
+
+  /v1/admin/users/{id}/keys:
+    parameters: [{$ref: "#/components/parameters/ID"}]
+    post:
+      tags: [admin]
+      summary: Issue another API key
+      operationId: createAPIKey
+      responses:
+        "201":
+          description: The key, shown only here
+          headers: {X-Request-ID: {$ref: "#/components/headers/RequestID"}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/APIKey"}
+        default: {$ref: "#/components/responses/Problem"}
+
+  /v1/admin/users/{id}/keys/{key_id}:
+    parameters:
+      - {$ref: "#/components/parameters/ID"}
+      - {name: key_id, in: path, required: true, schema: {type: string}}
+    delete:
+      tags: [admin]
+      summary: Revoke an API key
+      description: The gateway caches keys, so a revoked key may work for up to 60 seconds more.
+      operationId: revokeAPIKey
+      responses:
+        "204": {description: Revoked}
+        default: {$ref: "#/components/responses/Problem"}
+
+  /healthz:
+    get:
+      tags: [health]
+      summary: Is the process alive
+      operationId: healthz
+      security: []
+      responses:
+        "200": {$ref: "#/components/responses/Health"}
+  /readyz:
+    get:
+      tags: [health]
+      summary: Can the gateway reach every service
+      operationId: readyz
+      security: []
+      responses:
+        "200": {$ref: "#/components/responses/Health"}
+        "503": {$ref: "#/components/responses/Health"}
+
+components:
+  securitySchemes:
+    ApiKey: {type: apiKey, in: header, name: X-API-Key}
+
+  headers:
+    RequestID:
+      required: true
+      schema: {type: string, format: uuid}
+
+  parameters:
+    ID: {name: id, in: path, required: true, schema: {type: string}}
+    Timeout:
+      name: timeout
+      in: query
+      description: Seconds to wait before killing the container
+      schema: {type: integer, minimum: 0, maximum: 300, default: 10}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      description: |
+        Makes a retry safe. For 24 hours, repeating the request with the same key returns
+        the first response, marked `Idempotent-Replayed: true`, and starts nothing.
+        The same key with a different request is a `422`.
+      schema: {type: string, maxLength: 255}
+
+  responses:
+    Problem:
+      description: |
+        What went wrong (RFC 9457). `400` bad input, `401` bad API key, `403` needs the
+        operator role, `404` unknown or not yours, `409` conflicts with the current state,
+        `422` cannot be processed, `429` slow down (see `Retry-After`), `503` try again.
+      headers: {X-Request-ID: {$ref: "#/components/headers/RequestID"}}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+    SagaStarted:
+      description: The workflow has started; poll `Location`
+      headers:
+        X-Request-ID: {$ref: "#/components/headers/RequestID"}
+        Location: {required: true, schema: {type: string}}
+        Idempotent-Replayed: {schema: {type: string, enum: ["true"]}}
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [container_id, saga_id]
+            properties:
+              container_id: {type: string, format: uuid}
+              saga_id: {type: string, format: uuid}
+    Container:
+      description: The container after the action
+      headers: {X-Request-ID: {$ref: "#/components/headers/RequestID"}}
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Container"}
+    QuotaReport:
+      description: Quota and usage
+      headers: {X-Request-ID: {$ref: "#/components/headers/RequestID"}}
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [quota, usage]
+            properties:
+              quota: {$ref: "#/components/schemas/Quota"}
+              usage:
+                type: object
+                additionalProperties: false
+                required: [containers, cpu_millis, memory_mib]
+                properties:
+                  containers: {type: integer}
+                  cpu_millis: {type: integer}
+                  memory_mib: {type: integer}
+    Health:
+      description: Status of each check
+      content:
+        application/json:
+          schema: {type: object, additionalProperties: {type: string}}
+
+  schemas:
+    Port:
+      type: object
+      additionalProperties: false
+      required: [container]
+      properties:
+        container: {type: integer, minimum: 1, maximum: 65535}
+        host: {type: integer, minimum: 0, maximum: 65535, default: 0, description: "1024-65535, or 0 for any free port"}
+        protocol: {type: string, enum: [tcp, udp], default: tcp}
+    ContainerState:
+      type: string
+      enum: [PENDING, CREATING, RUNNING, STOPPED, DELETING, DELETED, FAILED]
+    RestartPolicy:
+      type: string
+      enum: ["no", on-failure, always, unless-stopped]
+    ContainerSpec:
+      type: object
+      additionalProperties: false
+      required: [name, image, cpu_millis, memory_mib]
+      properties:
+        name: {type: string, pattern: "^[a-z0-9][a-z0-9_.-]{0,62}$", description: Unique among your live containers}
+        image: {type: string, maxLength: 255}
+        cpu_millis: {type: integer, minimum: 10, description: 1000 is one CPU}
+        memory_mib: {type: integer, minimum: 6}
+        ports: {type: array, maxItems: 32, items: {$ref: "#/components/schemas/Port"}}
+        env: {type: object, additionalProperties: {type: string}, description: Values are never returned by the API}
+        health_path: {type: string, description: "HTTP path probed on the first tcp port. Without it, the container is up while it runs."}
+        restart_policy: {allOf: [{$ref: "#/components/schemas/RestartPolicy"}], default: unless-stopped}
+        sla_target: {type: number, minimum: 0, maximum: 100, default: 99.5, description: Percent}
+      example:
+        name: web-1
+        image: nginx:1.27
+        cpu_millis: 500
+        memory_mib: 256
+        ports: [{container: 80, host: 0, protocol: tcp}]
+        env: {APP_ENV: dev}
+        health_path: /
+        restart_policy: unless-stopped
+        sla_target: 99.5
+    Container:
+      type: object
+      additionalProperties: false
+      required: &containerFields
+        [id, owner_id, name, image, state, health, cpu_millis, memory_mib, ports, env_keys, health_path, restart_policy, sla_target, created_at, updated_at]
+      properties: &containerProperties
+        id: {type: string, format: uuid}
+        owner_id: {type: string, format: uuid}
+        name: {type: string}
+        image: {type: string}
+        state: {$ref: "#/components/schemas/ContainerState"}
+        health: {type: string, enum: [none, starting, healthy, unhealthy], description: Docker's own health check}
+        cpu_millis: {type: integer}
+        memory_mib: {type: integer}
+        ports: {type: array, items: {$ref: "#/components/schemas/Port"}}
+        env_keys: {type: array, items: {type: string}}
+        health_path: {type: string}
+        restart_policy: {$ref: "#/components/schemas/RestartPolicy"}
+        sla_target: {type: number}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    ContainerDetails:
+      type: object
+      additionalProperties: false
+      required: *containerFields
+      properties:
+        <<: *containerProperties
+        stats: {nullable: true, allOf: [{$ref: "#/components/schemas/Stats"}]}
+    Stats:
+      type: object
+      additionalProperties: false
+      required: [cpu_percent, memory_bytes, memory_limit_bytes, network_rx_bytes, network_tx_bytes, sampled_at]
+      properties:
+        cpu_percent: {type: number, description: 100 is one full CPU}
+        memory_bytes: {type: integer}
+        memory_limit_bytes: {type: integer}
+        network_rx_bytes: {type: integer}
+        network_tx_bytes: {type: integer}
+        sampled_at: {type: string, format: date-time}
+    Uptime:
+      type: object
+      additionalProperties: false
+      required: [uptime_percent, downtime_minutes, sla_target, status, error_budget_minutes, samples, excluded_samples, from, to]
+      properties:
+        uptime_percent: {type: number, nullable: true, description: Null when there is no data}
+        downtime_minutes: {type: number}
+        sla_target: {type: number}
+        status: {type: string, enum: [met, breached, no_data]}
+        error_budget_minutes: {type: number, description: Downtime still allowed this calendar month (UTC); negative when overspent}
+        samples: {type: integer, description: Probes that count}
+        excluded_samples: {type: integer, description: Probes while stopped on purpose or starting}
+        from: {type: string, format: date-time}
+        to: {type: string, format: date-time}
+    Saga:
+      type: object
+      additionalProperties: false
+      required: [id, type, status, current_step, container_id, user_id, error, steps, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        type: {type: string, enum: [CreateContainer, DeleteContainer]}
+        status: {type: string, enum: [RUNNING_STEP, COMPLETED, COMPENSATING, COMPENSATED, FAILED_NEEDS_ATTENTION], description: "RUNNING_STEP is the step in `current_step`; COMPENSATED means it failed and was undone"}
+        current_step: {type: integer}
+        container_id: {type: string, format: uuid}
+        user_id: {type: string, format: uuid}
+        error: {type: string}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        steps:
+          type: array
+          description: Every command sent, in order
+          items:
+            type: object
+            additionalProperties: false
+            required: [step, name, direction, status, attempt, error, started_at, finished_at]
+            properties:
+              step: {type: integer}
+              name: {type: string}
+              direction: {type: string, enum: [forward, compensate]}
+              status: {type: string, enum: [STARTED, SUCCEEDED, FAILED, TIMED_OUT]}
+              attempt: {type: integer}
+              error: {type: string}
+              started_at: {type: string, format: date-time}
+              finished_at: {type: string, format: date-time, nullable: true}
+    Quota:
+      type: object
+      additionalProperties: false
+      required: [max_containers, max_cpu_millis, max_memory_mib]
+      properties:
+        max_containers: {type: integer, minimum: 0}
+        max_cpu_millis: {type: integer, minimum: 0}
+        max_memory_mib: {type: integer, minimum: 0}
+    APIKey:
+      type: object
+      additionalProperties: false
+      required: [id, prefix, api_key]
+      properties:
+        id: {type: string, format: uuid}
+        prefix: {type: string}
+        api_key: {type: string}
+    Problem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, detail, request_id]
+      properties:
+        type: {type: string, format: uri, example: "urn:cms:problem:name-taken"}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        request_id: {type: string, format: uuid}

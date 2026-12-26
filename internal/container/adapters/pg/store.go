@@ -179,7 +179,7 @@ func (t *tx) Insert(ctx context.Context, c domain.Container) error {
 	}
 	err := t.q.InsertContainer(ctx, sqlcgen.InsertContainerParams{
 		ID: c.ID, OwnerID: c.OwnerID, Name: c.Spec.Name, Image: c.Spec.Image, State: string(c.State), Health: c.Health,
-		CpuMillis: int32(c.Spec.CPUMillis), MemoryMib: int32(c.Spec.MemoryMiB), //nolint:gosec // bounded by NormalizeSpec
+		CpuMillis: int32(c.Spec.CPUMillis), MemoryMib: int32(c.Spec.MemoryMiB), //nolint:gosec // bounded by ContainerSpec.Normalize
 		Ports: ports, Env: env, HealthPath: orNil(c.Spec.HealthPath), RestartPolicy: c.Spec.RestartPolicy,
 		SlaTarget: c.Spec.SLATarget, CreatedSagaID: orNil(c.CreatedSagaID),
 	})

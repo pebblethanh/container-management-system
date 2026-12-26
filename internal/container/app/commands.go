@@ -93,7 +93,7 @@ func failure(err error) contracts.Failure {
 
 func (s *Service) pullImage(ctx context.Context, cmd contracts.Envelope, p contracts.PullImage) (uuid.UUID, settle, error) {
 	id := p.ContainerID
-	spec, err := domain.NormalizeSpec(p.Spec)
+	spec, err := p.Spec.Normalize()
 	if err == nil {
 		// Committed on its own, so the container is visible while the image downloads.
 		err = s.store.InTx(ctx, func(tx Tx) error {
@@ -271,7 +271,7 @@ func (s *Service) removeContainer(ctx context.Context, _ contracts.Envelope, p c
 	return id, func(tx Tx) (contracts.Payload, error) {
 		if err != nil {
 			f := failure(err)
-			f.Retryable = true // the container is still there, so removing it stays worthwhile
+			f.Retryable = true                                      // the container is still there, so removing it stays worthwhile
 			return contracts.ContainerRemoveFailed{Failure: f}, nil //nolint:nilerr // the reply carries the error
 		}
 		c, err := tx.Lock(ctx, id)

@@ -38,7 +38,7 @@ func (s *Service) WatchDocker(ctx context.Context) error {
 		case <-time.After(time.Second):
 		}
 	}
-	return nil
+	return nil //nolint:nilerr // a stream error after cancellation is the normal way to stop
 }
 
 func (s *Service) handleDockerEvent(ctx context.Context, e DockerEvent) error {

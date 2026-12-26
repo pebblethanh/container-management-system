@@ -1,15 +1,12 @@
 package domain
 
 import (
-	"math"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	"github.com/frozenlake208/container-management-system/pkg/apperr"
 	"github.com/frozenlake208/container-management-system/pkg/contracts"
 )
 
@@ -66,54 +63,8 @@ func validSpec() contracts.ContainerSpec {
 	}
 }
 
-func TestNormalizeSpec_FR_CS_03(t *testing.T) {
-	got, err := NormalizeSpec(validSpec())
-	require.NoError(t, err)
-	require.Equal(t, "unless-stopped", got.RestartPolicy)
-	require.InDelta(t, 99.5, got.SLATarget, 0)
-	require.Equal(t, "tcp", got.Ports[0].Protocol)
-
-	tests := []struct {
-		field  string
-		mutate func(*contracts.ContainerSpec)
-	}{
-		{"name", func(s *contracts.ContainerSpec) { s.Name = "" }},
-		{"name", func(s *contracts.ContainerSpec) { s.Name = "Web" }},
-		{"name", func(s *contracts.ContainerSpec) { s.Name = "-a" }},
-		{"name", func(s *contracts.ContainerSpec) { s.Name = strings.Repeat("a", 64) }},
-		{"image", func(s *contracts.ContainerSpec) { s.Image = "" }},
-		{"image", func(s *contracts.ContainerSpec) { s.Image = "nginx latest" }},
-		{"cpu_millis", func(s *contracts.ContainerSpec) { s.CPUMillis = 9 }},
-		{"memory_mib", func(s *contracts.ContainerSpec) { s.MemoryMiB = 5 }},
-		{"restart_policy", func(s *contracts.ContainerSpec) { s.RestartPolicy = "sometimes" }},
-		{"sla_target", func(s *contracts.ContainerSpec) { s.SLATarget = 100.1 }},
-		{"sla_target", func(s *contracts.ContainerSpec) { s.SLATarget = -1 }},
-		{"sla_target", func(s *contracts.ContainerSpec) { s.SLATarget = math.NaN() }},
-		{"health_path", func(s *contracts.ContainerSpec) { s.HealthPath = "healthz" }},
-		{"health_path", func(s *contracts.ContainerSpec) { s.Ports = nil }},
-		{"health_path", func(s *contracts.ContainerSpec) { s.Ports[0].Protocol = "udp" }},
-		{"env", func(s *contracts.ContainerSpec) { s.Env = map[string]string{"1A": "x"} }},
-		{"ports", func(s *contracts.ContainerSpec) { s.Ports[0].Container = 0 }},
-		{"ports", func(s *contracts.ContainerSpec) { s.Ports[0].Host = 80 }},
-		{"ports", func(s *contracts.ContainerSpec) { s.Ports[0].Protocol = "sctp" }},
-		{"ports", func(s *contracts.ContainerSpec) { s.Ports = append(s.Ports, contracts.Port{Container: 80}) }},
-		{"ports", func(s *contracts.ContainerSpec) {
-			s.Ports = []contracts.Port{{Container: 80, Host: 8080}, {Container: 81, Host: 8080}}
-		}},
-	}
-	for _, tt := range tests {
-		s := validSpec()
-		tt.mutate(&s)
-		_, err := NormalizeSpec(s)
-		var e *apperr.Error
-		require.ErrorAs(t, err, &e, "%+v", s)
-		require.Equal(t, tt.field, e.Field, e.Detail)
-		require.Equal(t, apperr.KindInvalid, e.Kind)
-	}
-}
-
 func TestEvent(t *testing.T) {
-	spec, err := NormalizeSpec(validSpec())
+	spec, err := validSpec().Normalize()
 	require.NoError(t, err)
 	c := New(uuid.New(), uuid.New(), uuid.New(), spec)
 	e := c.Event(contracts.EventCreated, time.Now())

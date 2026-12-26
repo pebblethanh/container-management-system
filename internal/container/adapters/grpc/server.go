@@ -42,7 +42,7 @@ func seconds(n int32) time.Duration { return time.Duration(n) * time.Second }
 func toProto(c domain.Container) *containerv1.Container {
 	out := &containerv1.Container{
 		Id: c.ID.String(), OwnerId: c.OwnerID.String(), Name: c.Spec.Name, Image: c.Spec.Image, State: string(c.State),
-		CpuMillis: int32(c.Spec.CPUMillis), MemoryMib: int32(c.Spec.MemoryMiB), //nolint:gosec // bounded by NormalizeSpec
+		CpuMillis: int32(c.Spec.CPUMillis), MemoryMib: int32(c.Spec.MemoryMiB), //nolint:gosec // bounded by ContainerSpec.Normalize
 		EnvKeys: slices.Sorted(maps.Keys(c.Spec.Env)), HealthPath: c.Spec.HealthPath, RestartPolicy: c.Spec.RestartPolicy,
 		SlaTarget: c.Spec.SLATarget, DockerId: c.DockerID, Host: c.Host(), Health: c.Health,
 		HealthPort: int32(c.HealthPort()), //nolint:gosec // a port
