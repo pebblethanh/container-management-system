@@ -20,6 +20,7 @@ import (
 	orchestratorv1 "github.com/frozenlake208/container-management-system/api/gen/cms/orchestrator/v1"
 	"github.com/frozenlake208/container-management-system/pkg/apperr"
 	"github.com/frozenlake208/container-management-system/pkg/contracts"
+	"github.com/frozenlake208/container-management-system/pkg/observability"
 )
 
 const (
@@ -107,7 +108,9 @@ type sagaStartedJSON struct {
 }
 
 // accepted answers a request that started a workflow (FR-GW-04).
-func accepted(w http.ResponseWriter, res *orchestratorv1.StartSagaResponse) {
+func (s *server) accepted(ctx context.Context, w http.ResponseWriter, res *orchestratorv1.StartSagaResponse) {
+	ctx = observability.WithContainerID(observability.WithSagaID(ctx, res.SagaId), res.ContainerId)
+	s.log.InfoContext(ctx, "workflow accepted", "replayed", res.Replayed)
 	w.Header().Set("Location", "/v1/sagas/"+res.SagaId)
 	if res.Replayed {
 		w.Header().Set("Idempotent-Replayed", "true")
@@ -147,7 +150,7 @@ func (s *server) replay(ctx context.Context, w http.ResponseWriter, idem *orches
 	if err != nil || res.Saga == nil {
 		return false, err
 	}
-	accepted(w, res.Saga)
+	s.accepted(ctx, w, res.Saga)
 	return true, nil
 }
 
@@ -185,7 +188,7 @@ func (s *server) createContainer(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	accepted(w, res)
+	s.accepted(ctx, w, res)
 }
 
 func specToProto(s contracts.ContainerSpec) *orchestratorv1.ContainerSpec {
@@ -235,7 +238,7 @@ func (s *server) deleteContainer(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	accepted(w, res)
+	s.accepted(ctx, w, res)
 }
 
 func (s *server) listContainers(w http.ResponseWriter, r *http.Request) {

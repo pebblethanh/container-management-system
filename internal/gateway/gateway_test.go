@@ -448,6 +448,7 @@ func TestWorkflowsAreAsync_FR_GW_04(t *testing.T) {
 	require.Equal(t, 202, res.StatusCode)
 	require.Equal(t, "/v1/sagas/"+sagaID, res.Header.Get("Location"))
 	require.JSONEq(t, fmt.Sprintf(`{"container_id":%q,"saga_id":%q}`, containerID, sagaID), string(res.body))
+	require.Contains(t, f.logs.String(), `"saga_id":"`+sagaID, "a search by saga_id starts at the gateway")
 	require.Equal(t, "unless-stopped", f.creates[0].Spec.RestartPolicy, "defaults are filled in")
 	for _, st := range []string{"PENDING", "CREATING", "DELETING", "DELETED"} {
 		f.state = st
