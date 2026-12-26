@@ -23,7 +23,7 @@ CREATE TABLE containers (
 );
 -- A name is unique among a user's live containers and free again afterwards.
 CREATE UNIQUE INDEX containers_owner_name ON containers (owner_id, name)
-  WHERE state NOT IN ('DELETED','FAILED');
+  WHERE state NOT IN ('DELETED','FAILED') AND NOT (state = 'DELETING' AND previous_state = 'FAILED');
 CREATE INDEX containers_page ON containers (created_at DESC, id DESC);
 
 CREATE TABLE container_events (

@@ -285,6 +285,10 @@ func TestCommands_FR_CS_02_IdempotentAndSafeToFail(t *testing.T) {
 		require.Equal(t, "ContainerRemoved", e.send(t, command(t, saga, 3, contracts.RemoveContainer{ContainerID: id, Force: true, FinalState: "FAILED"})).Type)
 		require.Equal(t, "ImagePulled", e.send(t, command(t, uuid.New(), 2, contracts.PullImage{ContainerID: uuid.New(), OwnerID: e.owner, Spec: spec("dup")})).Type)
 	})
+	t.Run("deleting a failed container does not claim its name again", func(t *testing.T) {
+		require.Equal(t, "Marked", e.send(t, command(t, uuid.New(), 1, contracts.MarkDeleting{ContainerID: id})).Type)
+		require.Equal(t, "ContainerRemoved", e.send(t, command(t, uuid.New(), 2, contracts.RemoveContainer{ContainerID: id, FinalState: "DELETED"})).Type)
+	})
 	t.Run("undo of something that never happened", func(t *testing.T) {
 		ghost := uuid.New()
 		require.Equal(t, "ContainerStopped", e.send(t, command(t, saga, 4, contracts.StopContainer{ContainerID: ghost})).Type)

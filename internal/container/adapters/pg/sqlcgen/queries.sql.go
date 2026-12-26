@@ -309,6 +309,7 @@ func (q *Queries) LockContainer(ctx context.Context, id uuid.UUID) (Container, e
 const nameTaken = `-- name: NameTaken :one
 SELECT EXISTS (
   SELECT 1 FROM containers WHERE owner_id = $1 AND name = $2 AND state NOT IN ('DELETED','FAILED')
+    AND NOT (state = 'DELETING' AND previous_state = 'FAILED')
 )
 `
 

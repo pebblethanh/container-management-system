@@ -122,6 +122,9 @@ func TestFailuresAreCompensated_FR_OR_01(t *testing.T) {
 		require.Equal(t, "FAILED", u.get(s.ContainerID).State)
 		nothingLeft(t, u, 0)
 		u.finish(u.create(spec("a")).ID, "COMPLETED", 60*time.Second) // the name is free again
+		var d saga
+		u.do(202, "DELETE", "/v1/containers/"+s.ContainerID, nil).into(t, &d)
+		u.finish(d.ID, "COMPLETED", 20*time.Second) // and stays with its new owner
 	})
 	t.Run("create fails", func(t *testing.T) {
 		t.Parallel()
