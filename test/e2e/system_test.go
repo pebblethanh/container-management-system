@@ -104,13 +104,15 @@ func TestDriftIsFound_NFR_07_FR_CS_06(t *testing.T) {
 	t.Logf("%d of %d found after %s", n, n, time.Since(start).Round(time.Second))
 }
 
-func TestDockerAccess_NFR_08(t *testing.T) {
+func TestDockerSettings_FR_CS_01_FR_CS_03_NFR_08(t *testing.T) {
 	t.Parallel()
 	u := newUser(t, 1)
 	s := u.create(spec("safe"))
 	u.finish(s.ID, "COMPLETED", 60*time.Second)
 	require.Equal(t, "false [no-new-privileges]",
 		docker(t, "inspect", "-f", "{{.HostConfig.Privileged}} {{.HostConfig.SecurityOpt}}", "cms-"+s.ContainerID))
+	require.Equal(t, fmt.Sprintf("100000000 33554432 unless-stopped %s %s %s", u.id, s.ContainerID, s.ID),
+		docker(t, "inspect", "-f", `{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}} {{.HostConfig.RestartPolicy.Name}} {{index .Config.Labels "cms.owner"}} {{index .Config.Labels "cms.container_id"}} {{index .Config.Labels "cms.saga_id"}}`, "cms-"+s.ContainerID))
 	for _, svc := range []string{"gateway", "user-service", "orchestrator", "container-service", "monitor-service"} {
 		mounts := docker(t, "inspect", "-f", "{{range .Mounts}}{{.Source}} {{end}}", "cms-"+svc+"-1")
 		require.Equal(t, svc == "container-service", strings.Contains(mounts, "docker.sock"), svc)
@@ -176,6 +178,16 @@ func TestProbeCycleAtScale_NFR_04(t *testing.T) {
 	if n == 0 {
 		t.Skip("set SCALE to the number of containers, or run make load")
 	}
+	// Every container takes two or more entries in the kernel's neighbour (ARP)
+	// table, which all containers of a host share. The default limit is 1024;
+	// when it is reached, connections fail all over the host.
+	if b, err := os.ReadFile("/proc/sys/net/ipv4/neigh/default/gc_thresh3"); err == nil {
+		limit, _ := strconv.Atoi(strings.TrimSpace(string(b)))
+		if limit < 4*n {
+			t.Fatalf("the kernel allows %d neighbour entries, too few for %d containers. Raise the limit until the next reboot:\n"+
+				"sudo sysctl -w net.ipv4.neigh.default.gc_thresh1=2048 net.ipv4.neigh.default.gc_thresh2=4096 net.ipv4.neigh.default.gc_thresh3=8192", limit, n)
+		}
+	}
 	// A web server of a few hundred kB: the test is about the probes, not nginx.
 	const tiny = "cms-load-httpd:local"
 	build := exec.CommandContext(t.Context(), "docker", "build", "-q", "-t", tiny, "-")
@@ -184,14 +196,14 @@ func TestProbeCycleAtScale_NFR_04(t *testing.T) {
 	require.NoError(t, err, string(out))
 
 	u := newUser(t, n)
-	u.setQuota(quota{n, n * 10, n * 6})
+	u.setQuota(quota{n, n * 10, n * 16})
 	t.Cleanup(func() { u.deleteAll(10 * time.Minute) })
 	start := time.Now()
 	sagas := make([]saga, 0, n)
-	for i := range n {
+	for i := range n { // 16 MiB: with less, runc is sometimes killed while starting them
 		requireMemory(t)
 		r, err := u.retrying(202, "POST", "/v1/containers", map[string]any{
-			"name": fmt.Sprintf("s%d", i), "image": tiny, "cpu_millis": 10, "memory_mib": 6, "health_path": "/", "ports": []map[string]any{{"container": 80}},
+			"name": fmt.Sprintf("s%d", i), "image": tiny, "cpu_millis": 10, "memory_mib": 16, "health_path": "/", "ports": []map[string]any{{"container": 80}},
 		})
 		require.NoError(t, err)
 		var s saga
@@ -213,6 +225,7 @@ func TestProbeCycleAtScale_NFR_04(t *testing.T) {
 	c1, s1, u1, d1 := read()
 	t.Logf("%d targets: %.0f cycles, %.2f s on average, %.0f of them under 5 s, %.0f failed probes", n, c1-c0, (s1-s0)/(c1-c0), u1-u0, d1-d0)
 	require.GreaterOrEqual(t, c1-c0, 4.0, "a cycle every 15 s")
+	require.Zero(t, d1-d0, "every container is healthy")
 	require.Equal(t, c1-c0, u1-u0, "every cycle takes less than 5 s")
 }
 

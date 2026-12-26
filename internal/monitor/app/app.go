@@ -148,8 +148,13 @@ func (s *Service) HandleEvent(ctx context.Context, env contracts.Envelope) error
 
 // RunProbes probes at every multiple of the interval until ctx is cancelled.
 func (s *Service) RunProbes(ctx context.Context) error {
+	var last time.Time
 	for {
 		slot := s.slot(s.now()).Add(s.cfg.Interval)
+		if !slot.After(last) { // the timer went off a moment early
+			slot = last.Add(s.cfg.Interval)
+		}
+		last = slot
 		select {
 		case <-ctx.Done():
 			return nil

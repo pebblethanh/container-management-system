@@ -221,10 +221,14 @@ func TestLogs_FR_CS_07(t *testing.T) {
 	time.Sleep(300 * time.Millisecond)
 	_, err := e.raw.ContainerKill(t.Context(), "cms-"+id.String(), client.ContainerKillOptions{Signal: "HUP"})
 	require.NoError(t, err)
-	m, err := s.Recv()
-	require.NoError(t, err)
-	require.Equal(t, "stderr", m.Stream)
-	require.Contains(t, m.Line, "SIGHUP")
+	for { // nginx may still be printing how it started
+		m, err := s.Recv() // fails when the test's time is up
+		require.NoError(t, err)
+		if strings.Contains(m.Line, "SIGHUP") {
+			require.Equal(t, "stderr", m.Stream)
+			break
+		}
+	}
 	cancel()
 	require.Eventually(t, func() bool { _, err := s.Recv(); return status.Code(err) == codes.Canceled }, 5*time.Second, time.Millisecond)
 }

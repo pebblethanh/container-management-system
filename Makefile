@@ -1,5 +1,8 @@
 SHELL := /bin/bash
 export GOBIN := $(CURDIR)/bin
+# Build the tools with the module's own Go version: some cannot analyse code for
+# a newer Go than they were built with.
+export GOTOOLCHAIN := $(shell go env GOVERSION)
 
 BUF_VERSION          := v1.76.0
 SQLC_VERSION         := v1.32.0
@@ -72,8 +75,9 @@ cover: ## Fail when domain + app coverage is below 70% (NFR-12)
 lint: bin/golangci-lint ## Lint
 	bin/golangci-lint run --build-tags=integration,e2e ./...
 
+# Where vuln.go.dev is blocked: VULN_FLAGS='-db https://storage.googleapis.com/go-vulndb'
 sec: bin/govulncheck ## Known vulnerabilities (gosec runs as part of lint)
-	bin/govulncheck ./...
+	PATH="$$(go env GOROOT)/bin:$$PATH" bin/govulncheck $(VULN_FLAGS) ./...
 
 gen: bin/buf bin/sqlc bin/protoc-gen-go bin/protoc-gen-go-grpc ## Generate gRPC and SQL code
 	cd api/proto && PATH="$(GOBIN):$$PATH" ../../bin/buf lint && PATH="$(GOBIN):$$PATH" ../../bin/buf generate

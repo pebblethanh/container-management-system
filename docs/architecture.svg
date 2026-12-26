@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 578" role="img" aria-label="Architecture: a gateway calls four services over gRPC; the services exchange commands, replies and events over Kafka; only container-service uses the Docker API">
+<style>text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#191919}.t{font-size:16px;font-weight:600;text-anchor:middle}.s{font-size:13px;fill:#5c5c5c;text-anchor:middle}.l{font-size:12.5px}</style>
+<defs><marker id="g" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 Z" fill="#8a8a8a"/></marker><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 Z" fill="#257de0"/></marker><marker id="o" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 Z" fill="#c2541a"/></marker></defs><rect width="1140" height="578" fill="#ffffff"/>
+<rect x="450" y="16" width="240" height="40" rx="6" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="570.0" y="42" class="t">Developer or operator</text>
+<path d="M570 56 V94" fill="none" stroke="#8a8a8a" stroke-width="1.75" marker-end="url(#g)"/>
+<text x="580" y="80" class="l" style="fill:#5c5c5c" text-anchor="start">REST + API key</text>
+<rect x="390" y="96" width="360" height="58" rx="6" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="570.0" y="122" class="t">gateway</text>
+<text x="570.0" y="143" class="s">authentication, rate limit, request IDs, OpenAPI</text>
+<path d="M110 190 H1030" stroke="#257de0" stroke-width="1.75" fill="none"/>
+<path d="M570 154 V190" stroke="#257de0" stroke-width="1.75" fill="none"/>
+<path d="M110 190 V224" fill="none" stroke="#257de0" stroke-width="1.75" marker-end="url(#b)"/>
+<path d="M310 190 V224" fill="none" stroke="#257de0" stroke-width="1.75" marker-end="url(#b)"/>
+<path d="M510 190 V224" fill="none" stroke="#257de0" stroke-width="1.75" marker-end="url(#b)"/>
+<path d="M1030 190 V224" fill="none" stroke="#257de0" stroke-width="1.75" marker-end="url(#b)"/>
+<text x="580" y="176" class="l" style="fill:#257de0" text-anchor="start">gRPC: reads and simple actions</text>
+<rect x="20" y="226" width="180" height="104" rx="6" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="110.0" y="252" class="t">user-service</text>
+<text x="110.0" y="273" class="s">users, API keys,</text>
+<text x="110.0" y="291" class="s">quotas</text>
+<text x="110.0" y="309" class="s">Postgres: users</text>
+<rect x="220" y="226" width="180" height="104" rx="6" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="310.0" y="252" class="t">orchestrator</text>
+<text x="310.0" y="273" class="s">runs the sagas,</text>
+<text x="310.0" y="291" class="s">undoes on failure</text>
+<text x="310.0" y="309" class="s">Postgres: orchestrator</text>
+<rect x="420" y="226" width="180" height="104" rx="6" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="510.0" y="252" class="t">container-service</text>
+<text x="510.0" y="273" class="s">catalog, reconciler</text>
+<text x="510.0" y="291" class="s"></text>
+<text x="510.0" y="309" class="s">Postgres: containers</text>
+<rect x="940" y="226" width="180" height="104" rx="6" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="1030.0" y="252" class="t">monitor-service</text>
+<text x="1030.0" y="273" class="s">probes, uptime, SLA</text>
+<text x="1030.0" y="291" class="s"></text>
+<text x="1030.0" y="309" class="s">Postgres: monitor</text>
+<rect x="690" y="226" width="160" height="104" rx="6" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="770.0" y="252" class="t">Docker Engine</text>
+<text x="770.0" y="273" class="s">your containers</text>
+<text x="770.0" y="291" class="s">on a network</text>
+<text x="770.0" y="309" class="s">of their own</text>
+<path d="M600 278 H688" fill="none" stroke="#8a8a8a" stroke-width="1.75" marker-end="url(#g)"/>
+<text x="645" y="268" class="l" style="fill:#5c5c5c" text-anchor="middle">Docker API</text>
+<path d="M940 278 H852" fill="none" stroke="#8a8a8a" stroke-width="1.75" marker-end="url(#g)"/>
+<text x="896" y="268" class="l" style="fill:#5c5c5c" text-anchor="middle">HTTP probe</text>
+<rect x="20" y="402" width="1100" height="62" rx="6" fill="#fdf5ef" stroke="#c2541a" stroke-width="1.5"/>
+<text x="570.0" y="428" class="t">Kafka</text>
+<text x="570.0" y="449" class="s">commands, replies and events: sent from a transactional outbox, read by idempotent consumers</text>
+<path d="M110 333 V399" fill="none" stroke="#c2541a" stroke-width="1.75" marker-end="url(#o)" marker-start="url(#o)"/>
+<path d="M310 333 V399" fill="none" stroke="#c2541a" stroke-width="1.75" marker-end="url(#o)" marker-start="url(#o)"/>
+<path d="M510 333 V399" fill="none" stroke="#c2541a" stroke-width="1.75" marker-end="url(#o)" marker-start="url(#o)"/>
+<path d="M1030 402 V333" fill="none" stroke="#c2541a" stroke-width="1.75" marker-end="url(#o)"/>
+<text x="320" y="371" class="l" style="fill:#c2541a" text-anchor="start">commands, replies</text>
+<text x="520" y="371" class="l" style="fill:#c2541a" text-anchor="start">events</text>
+<rect x="20" y="496" width="535" height="62" rx="6" fill="#f6f6f6" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="287.5" y="522" class="t">Metrics</text>
+<text x="287.5" y="543" class="s">Prometheus, then Alertmanager and Grafana</text>
+<rect x="585" y="496" width="535" height="62" rx="6" fill="#f6f6f6" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="852.5" y="522" class="t">Logs</text>
+<text x="852.5" y="543" class="s">Filebeat, Logstash, Elasticsearch, Kibana</text>
+<text x="570" y="488" class="l" style="fill:#5c5c5c" text-anchor="middle">every service exposes /metrics and writes JSON logs</text>
+</svg>
