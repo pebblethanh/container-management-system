@@ -169,7 +169,8 @@ services:
   alertmanager:
     <<: *infra
     image: prom/alertmanager:v0.28.1
-    command: [--config.file=/etc/alertmanager/alertmanager.yml, --storage.path=/alertmanager, --cluster.listen-address=]
+    entrypoint: [/etc/alertmanager/start.sh]
+    environment: {DISCORD_WEBHOOK_URL: "${DISCORD_WEBHOOK_URL:-}"}
     volumes: [./alertmanager:/etc/alertmanager:ro]
     ports: ["127.0.0.1:9093:9093"]
     healthcheck: {<<: *health, test: ["CMD", "wget", "-qO-", "http://localhost:9093/-/ready"]}

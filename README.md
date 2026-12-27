@@ -93,6 +93,30 @@ curl -s localhost:8080/v1/containers -H "X-API-Key: $BOOTSTRAP_OPERATOR_API_KEY"
 
 The whole API is described in [api/openapi.yaml](api/openapi.yaml).
 
+## Alerts on Discord
+
+Alerts are always shown at http://localhost:9093. To get them on Discord too:
+
+1. In Discord, open the settings of a channel, then *Integrations*, *Webhooks*,
+   *New Webhook*, *Copy Webhook URL*. You need the *Manage Webhooks* permission.
+2. Put the URL after `DISCORD_WEBHOOK_URL=` in `.env`. Treat it like a password:
+   whoever has it can post in the channel. Git ignores `.env`.
+3. Apply it and send a test message:
+
+```bash
+make up
+```
+
+```bash
+make alert-test
+```
+
+Critical alerts (`SLABreached`, `SagaStuck`, `SagaNeedsAttention`, `ServiceDown`)
+are sent within seconds and repeated every 4 hours while they last. Warnings
+(`ContainerDown`, `ContainerCrashLoop`, `OutboxBacklog`) are collected for 30 s, and
+after that new ones of the same kind for 5 minutes, so that many at once make one
+message. To stop, empty the setting and run `make up` again.
+
 ## How it works
 
 ```mermaid
