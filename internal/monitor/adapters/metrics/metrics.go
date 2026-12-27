@@ -15,6 +15,7 @@ import (
 var (
 	uptimeDesc   = prometheus.NewDesc("cms_container_uptime_ratio", "Share of probes that were up, 0 to 1.", []string{"container_id", "window"}, nil)
 	breachedDesc = prometheus.NewDesc("cms_container_sla_breached", "1 when uptime over 30 days is below the SLA target.", []string{"container_id"}, nil)
+	upDesc       = prometheus.NewDesc("cms_container_up", "1 when the last probe was up, 0 when it was down; absent when the container is not expected to run.", []string{"container_id"}, nil)
 	restartsDesc = prometheus.NewDesc("cms_container_restarts_total", "Times the container came back after a crash.", []string{"container_id"}, nil)
 	cpuDesc      = prometheus.NewDesc("cms_container_cpu_percent", "CPU use; 100 is one full CPU.", []string{"container_id", "owner"}, nil)
 	memoryDesc   = prometheus.NewDesc("cms_container_memory_bytes", "Memory use.", []string{"container_id", "owner"}, nil)
@@ -95,7 +96,7 @@ func (m *Metrics) SetSLA(s []app.SLA) {
 
 // Describe implements prometheus.Collector.
 func (m *Metrics) Describe(ch chan<- *prometheus.Desc) {
-	for _, d := range []*prometheus.Desc{uptimeDesc, breachedDesc, restartsDesc, cpuDesc, memoryDesc, latencyDesc} {
+	for _, d := range []*prometheus.Desc{uptimeDesc, breachedDesc, upDesc, restartsDesc, cpuDesc, memoryDesc, latencyDesc} {
 		ch <- d
 	}
 }
@@ -122,6 +123,13 @@ func (m *Metrics) Collect(ch chan<- prometheus.Metric) {
 		gauge(memoryDesc, s.MemoryBytes, s.ContainerID.String(), s.OwnerID.String())
 	}
 	for _, p := range m.last {
+		switch p.Result {
+		case domain.Up:
+			gauge(upDesc, 1, p.ContainerID.String())
+		case domain.Down:
+			gauge(upDesc, 0, p.ContainerID.String())
+		case domain.Excluded: // stopped on purpose or still starting
+		}
 		if p.Latency > 0 {
 			gauge(latencyDesc, p.Latency.Seconds(), p.ContainerID.String())
 		}

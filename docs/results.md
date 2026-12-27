@@ -44,6 +44,10 @@ and prints the command; the README has it too.
 | ✓ | Linters and scanners clean, coverage met | NFR-09, NFR-12 |
 | – | README works on a clean machine | its commands were run in the sandbox; **not tried on another machine** |
 
+Not in the PRD: `ContainerDown` reports any crashed container, whatever its SLA has
+left. It fired **78 s** after the crash (`make demo`); a container stopped through
+the API at the same time raised nothing.
+
 ## Which test covers which requirement
 
 | Requirement | Tests |
@@ -75,4 +79,4 @@ and prints the command; the README has it too.
 | FR-MS-02 | `TestApplyAndAssess_FR_MS_01_FR_MS_02_FR_MS_04`, `TestProbeAll_FR_MS_01_FR_MS_02`, `TestProbeRows_FR_MS_02_FR_MS_04` |
 | FR-MS-03 | `TestCrashBreachesSLA_FR_MS_03_FR_MS_04`, `TestErrorBudget_FR_MS_03`, `TestGauges_FR_MS_03_FR_MS_05`, `TestNewWindow_FR_MS_03`, `TestUptime_FR_MS_03`, `TestWindowsAcrossRollup_FR_MS_03` |
 | FR-MS-04 | `TestApplyAndAssess_FR_MS_01_FR_MS_02_FR_MS_04`, `TestCrashBreachesSLA_FR_MS_03_FR_MS_04`, `TestEvents_FR_MS_04_FR_MS_05`, `TestProbeRows_FR_MS_02_FR_MS_04` |
-| FR-MS-05 | `TestEvents_FR_MS_04_FR_MS_05`, `TestGauges_FR_MS_03_FR_MS_05` |
+| FR-MS-05 | `TestContainerUp_FR_MS_05`, `TestEvents_FR_MS_04_FR_MS_05`, `TestGauges_FR_MS_03_FR_MS_05` |

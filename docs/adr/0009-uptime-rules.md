@@ -34,5 +34,7 @@
   `for: 4m` would miss the deadline in that case. Measured in
   [results.md](../results.md).
 - That deadline counts from the breach. A container with a long good record still
-  has its error budget to use up first (see above), so this alert is not a
-  "container is down" alert.
+  has its error budget to use up first (see above), so a second alert that the
+  PRD does not have, `ContainerDown`, reports every container whose probes have
+  failed for a minute. It is a warning; a missed SLA is critical. A container that
+  its user stopped, or that is still starting, does not raise it.

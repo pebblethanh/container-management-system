@@ -65,10 +65,12 @@ cat <<TXT
 TXT
 [ -z "${FAST:-}" ] || exit 0
 
-say "6. The alert SLABreached fires once the breach has lasted 3 min 30 s"
-firing() { curl -fsS http://localhost:9093/api/v2/alerts | jq -e --arg id "$fragile" 'any(.[]; .labels.alertname == "SLABreached" and .labels.container_id == $id)' >/dev/null; }
-until firing; do
-  if ((SECONDS - crashed > 600)); then echo "  no alert after 10 minutes; is Prometheus running (make up)?" >&2; exit 1; fi
-  printf '\r  waiting, %d s since the crash ' $((SECONDS - crashed)); sleep 2
+say "6. Two alerts: ContainerDown after a minute, SLABreached once the breach has lasted 3 min 30 s"
+firing() { curl -fsS http://localhost:9093/api/v2/alerts | jq -e --arg id "$fragile" --arg name "$1" 'any(.[]; .labels.alertname == $name and .labels.container_id == $id)' >/dev/null; }
+for alert in ContainerDown SLABreached; do
+  until firing "$alert"; do
+    if ((SECONDS - crashed > 600)); then echo "  no $alert after 10 minutes; is Prometheus running (make up)?" >&2; exit 1; fi
+    printf '\r  waiting, %d s since the crash ' $((SECONDS - crashed)); sleep 2
+  done
+  printf '\r  %s in Alertmanager %d s after the crash\n' "$alert" $((SECONDS - crashed))
 done
-printf '\r  firing in Alertmanager %d s after the crash\n' $((SECONDS - crashed))

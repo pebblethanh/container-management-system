@@ -2,7 +2,7 @@
 
 A small platform for running Docker containers: a REST API to create and control
 them within a quota, workflows that never leave a half-finished container behind,
-and measured uptime with an alert when a container misses its SLA.
+and measured uptime with alerts when a container goes down or misses its SLA.
 
 Five Go services, Kafka, Postgres, and a full observability stack, started with
 one command.
