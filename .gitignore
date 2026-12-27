@@ -2,4 +2,4 @@
 /.env
 /deploy/secrets/
 *.out
-coverage.*
+/coverage.*
