@@ -1,10 +1,27 @@
-# Alerts are shown at http://localhost:9093. To be notified, add a receiver:
-# https://prometheus.io/docs/alerting/latest/configuration/
+# Alerts are always shown at http://localhost:9093. With DISCORD_WEBHOOK_URL in
+# .env, start.sh also sends them to Discord: it replaces the receiver below.
 route:
   receiver: ui-only
+  # Warnings: collected, so that many at once make one message.
   group_by: [alertname]
-  group_wait: 10s
-  group_interval: 1m
-  repeat_interval: 4h
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 12h
+  routes:
+    # Critical: at once, also when the same alert already fires for something
+    # else (SLABreached has to arrive within 5 minutes, ADR 0009).
+    - matchers: [severity="critical"]
+      group_wait: 10s
+      group_interval: 10s
+      repeat_interval: 4h
 receivers:
   - name: ui-only
+  - name: discord
+    discord_configs:
+      - webhook_url_file: /run/discord_webhook_url
+        title: '{{ if eq .Status "firing" }}🔥 {{ .CommonLabels.severity | toUpper }}{{ else }}✅ RESOLVED{{ end }}: {{ .CommonLabels.alertname }}'
+        message: |-
+          {{ range .Alerts.Firing }}**{{ .Annotations.summary }}**
+          {{ .Annotations.description }}
+          {{ end }}{{ range .Alerts.Resolved }}Resolved: {{ .Annotations.summary }}
+          {{ end }}
