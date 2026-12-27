@@ -1,0 +1,134 @@
+syntax = "proto3";
+
+package cms.container.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// ContainerService serves reads and simple actions (FR-CS-07). The caller's
+// identity travels in the x-user-id and x-user-role metadata.
+service ContainerService {
+  rpc GetContainer(GetContainerRequest) returns (GetContainerResponse);
+  rpc ListContainers(ListContainersRequest) returns (ListContainersResponse);
+  rpc StartContainer(StartContainerRequest) returns (ActionResponse);
+  rpc StopContainer(StopContainerRequest) returns (ActionResponse);
+  rpc RestartContainer(RestartContainerRequest) returns (ActionResponse);
+  rpc GetStats(GetStatsRequest) returns (GetStatsResponse);
+  // BatchStats returns the latest sample of every running container.
+  rpc BatchStats(BatchStatsRequest) returns (BatchStatsResponse);
+  // StreamLogs sends the last lines and, with follow, new ones as they appear.
+  rpc StreamLogs(StreamLogsRequest) returns (stream StreamLogsResponse);
+  // CheckName fails with a conflict when the caller already uses the name.
+  rpc CheckName(CheckNameRequest) returns (CheckNameResponse);
+}
+
+message Port {
+  int32 container = 1;
+  int32 host = 2;
+  string protocol = 3;
+}
+
+message Container {
+  string id = 1;
+  string owner_id = 2;
+  string name = 3;
+  string image = 4;
+  string state = 5;
+  int32 cpu_millis = 6;
+  int32 memory_mib = 7;
+  repeated Port ports = 8;
+  // Names only: values may be secrets.
+  repeated string env_keys = 9;
+  string health_path = 10;
+  string restart_policy = 11;
+  double sla_target = 12;
+  string docker_id = 13;
+  string host = 14;
+  string health = 15;
+  int32 health_port = 16;
+  google.protobuf.Timestamp created_at = 17;
+  google.protobuf.Timestamp updated_at = 18;
+}
+
+message Stats {
+  string container_id = 1;
+  string owner_id = 2;
+  double cpu_percent = 3;
+  uint64 memory_bytes = 4;
+  uint64 memory_limit_bytes = 5;
+  uint64 network_rx_bytes = 6;
+  uint64 network_tx_bytes = 7;
+  google.protobuf.Timestamp sampled_at = 8;
+}
+
+message GetContainerRequest {
+  string id = 1;
+}
+
+message GetContainerResponse {
+  Container container = 1;
+  // Absent when the container is not running.
+  Stats stats = 2;
+}
+
+message ListContainersRequest {
+  // Empty lists the caller's own; "all" or a user ID needs the operator role.
+  string owner = 1;
+  string state = 2;
+  int32 page_size = 3;
+  string page_token = 4;
+}
+
+message ListContainersResponse {
+  repeated Container containers = 1;
+  string next_page_token = 2;
+}
+
+message StartContainerRequest {
+  string id = 1;
+}
+
+message StopContainerRequest {
+  string id = 1;
+  int32 timeout_seconds = 2;
+}
+
+message RestartContainerRequest {
+  string id = 1;
+  int32 timeout_seconds = 2;
+}
+
+message ActionResponse {
+  Container container = 1;
+}
+
+message GetStatsRequest {
+  string id = 1;
+}
+
+message GetStatsResponse {
+  Stats stats = 1;
+}
+
+message BatchStatsRequest {}
+
+message BatchStatsResponse {
+  repeated Stats stats = 1;
+}
+
+message StreamLogsRequest {
+  string id = 1;
+  int32 tail = 2;
+  bool follow = 3;
+}
+
+message StreamLogsResponse {
+  // stdout or stderr.
+  string stream = 1;
+  string line = 2;
+}
+
+message CheckNameRequest {
+  string name = 1;
+}
+
+message CheckNameResponse {}

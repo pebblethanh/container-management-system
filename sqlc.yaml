@@ -1,0 +1,31 @@
+version: "2"
+sql:
+  - &svc
+    engine: postgresql
+    schema: migrations/containers
+    queries: internal/container/adapters/pg/queries.sql
+    gen:
+      go: &go
+        package: sqlcgen
+        out: internal/container/adapters/pg/sqlcgen
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        overrides: &types
+          - {db_type: uuid, go_type: github.com/google/uuid.UUID}
+          - {db_type: uuid, nullable: true, go_type: {import: github.com/google/uuid, type: UUID, pointer: true}}
+          - {db_type: timestamptz, go_type: time.Time}
+          - {db_type: timestamptz, nullable: true, go_type: {import: time, type: Time, pointer: true}}
+          - {db_type: date, go_type: time.Time}
+          - {db_type: pg_catalog.numeric, go_type: float64}
+  - <<: *svc
+    schema: migrations/users
+    queries: internal/user/adapters/pg/queries.sql
+    gen: {go: {<<: *go, out: internal/user/adapters/pg/sqlcgen}}
+  - <<: *svc
+    schema: migrations/orchestrator
+    queries: internal/orchestrator/adapters/pg/queries.sql
+    gen: {go: {<<: *go, out: internal/orchestrator/adapters/pg/sqlcgen}}
+  - <<: *svc
+    schema: migrations/monitor
+    queries: internal/monitor/adapters/pg/queries.sql
+    gen: {go: {<<: *go, out: internal/monitor/adapters/pg/sqlcgen}}

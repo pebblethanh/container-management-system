@@ -1,0 +1,95 @@
+syntax = "proto3";
+
+package cms.orchestrator.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// OrchestratorService starts workflows and reports on them.
+service OrchestratorService {
+  rpc StartCreate(StartCreateRequest) returns (StartSagaResponse);
+  rpc StartDelete(StartDeleteRequest) returns (StartSagaResponse);
+  // FindReplay returns the saga an idempotency key already started, if any.
+  rpc FindReplay(FindReplayRequest) returns (FindReplayResponse);
+  rpc GetSaga(GetSagaRequest) returns (GetSagaResponse);
+}
+
+message Port {
+  int32 container = 1;
+  int32 host = 2;
+  string protocol = 3;
+}
+
+message ContainerSpec {
+  string name = 1;
+  string image = 2;
+  int32 cpu_millis = 3;
+  int32 memory_mib = 4;
+  repeated Port ports = 5;
+  map<string, string> env = 6;
+  string health_path = 7;
+  string restart_policy = 8;
+  double sla_target = 9;
+}
+
+// Idempotency identifies a client request across retries.
+message Idempotency {
+  string key = 1;
+  bytes request_hash = 2;
+}
+
+message StartCreateRequest {
+  ContainerSpec spec = 1;
+  Idempotency idempotency = 2;
+}
+
+message StartDeleteRequest {
+  string container_id = 1;
+  Idempotency idempotency = 2;
+}
+
+message StartSagaResponse {
+  string saga_id = 1;
+  string container_id = 2;
+  bool replayed = 3;
+}
+
+message FindReplayRequest {
+  Idempotency idempotency = 1;
+}
+
+message FindReplayResponse {
+  // Absent when the key is new.
+  StartSagaResponse saga = 1;
+}
+
+message GetSagaRequest {
+  string id = 1;
+}
+
+message GetSagaResponse {
+  Saga saga = 1;
+}
+
+message Saga {
+  string id = 1;
+  string type = 2;
+  string status = 3;
+  int32 current_step = 4;
+  string container_id = 5;
+  string user_id = 6;
+  string error = 7;
+  repeated SagaStep steps = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message SagaStep {
+  int32 step = 1;
+  string name = 2;
+  string direction = 3;
+  string status = 4;
+  string error = 5;
+  int32 attempt = 6;
+  google.protobuf.Timestamp started_at = 7;
+  google.protobuf.Timestamp finished_at = 8;
+}

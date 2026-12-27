@@ -1,0 +1,21 @@
+# Ships the logs of containers labelled cms.logs=true, i.e. the five services.
+# Managed containers' logs are their owners' and are not collected.
+filebeat.autodiscover:
+  providers:
+    - type: docker
+      labels.dedot: true
+      templates:
+        - condition:
+            equals: {docker.container.labels.cms.logs: "true"}
+          config:
+            - type: filestream
+              id: cms-${data.docker.container.id}
+              paths: ["/var/lib/docker/containers/${data.docker.container.id}/*-json.log"]
+              parsers: [{container: {}}]
+              prospector.scanner.check_interval: 1s
+              close.on_state_change.inactive: 5m
+queue.mem.flush.timeout: 1s
+output.logstash:
+  hosts: ["logstash:5044"]
+logging.level: warning
+http: {enabled: true, host: localhost, port: 5066}
