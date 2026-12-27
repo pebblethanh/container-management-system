@@ -58,6 +58,7 @@ uptime | jq -c '{uptime_percent, sla_target, status, downtime_minutes}' | sed 's
 
 say "Have a look"
 cat <<TXT
+  Web page     http://localhost:$GATEWAY_PORT (sign in with BOOTSTRAP_OPERATOR_API_KEY from .env)
   Swagger UI   http://localhost:$GATEWAY_PORT/docs
   Dashboards   http://localhost:3000/dashboards
   Alerts       http://localhost:9090/alerts and http://localhost:9093

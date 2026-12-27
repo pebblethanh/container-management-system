@@ -3,10 +3,10 @@
 [![CI](https://github.com/pebblethanh/container-management-system/actions/workflows/ci.yml/badge.svg)](https://github.com/pebblethanh/container-management-system/actions/workflows/ci.yml)
 [![Nightly end-to-end](https://github.com/pebblethanh/container-management-system/actions/workflows/nightly-e2e.yml/badge.svg)](https://github.com/pebblethanh/container-management-system/actions/workflows/nightly-e2e.yml)
 
-A small platform for running Docker containers: a REST API to create and control
-them within a quota, workflows that never leave a half-finished container behind,
-and measured uptime with alerts, on Discord if you like, when a container goes
-down or misses its SLA.
+A small platform for running Docker containers: a REST API and a web page to
+create and control them within a quota, workflows that never leave a
+half-finished container behind, and measured uptime with alerts, on Discord if
+you like, when a container goes down or misses its SLA.
 
 Five Go services, Kafka, Postgres, and a full observability stack, started with
 one command.
@@ -47,6 +47,7 @@ and `SLABreached` after about 4 minutes. `FAST=1 make demo` skips the wait.
 
 | | |
 |---|---|
+| [Web page](#the-web-page) | http://localhost:8080 |
 | Swagger UI | http://localhost:8080/docs |
 | Dashboards | http://localhost:3000/dashboards |
 | [Alerts](#alerts) | http://localhost:9093, rules at http://localhost:9090/alerts |
@@ -60,7 +61,26 @@ containers; `make clean` deletes both.
 
 ## Use it
 
-`make up` generated a key for the first operator into `.env`. Load it:
+### The web page
+
+![A running container, and one whose image does not exist: its finished step was undone](docs/web-page.png)
+
+Open http://localhost:8080 and sign in with your API key. `make up` generated one
+for the first operator; this prints it:
+
+```bash
+grep BOOTSTRAP_OPERATOR_API_KEY .env
+```
+
+Create a container from an example, and watch each step. Choose *image that does
+not exist* to see a failed request being undone. The page also shows whether a
+container is up, its uptime against its target, its use of CPU and memory, and its
+last log lines. It is a client of the same API and can do no more than your key
+([ADR 0011](docs/adr/0011-web-page.md)).
+
+### The API
+
+Load the key from `.env`:
 
 ```bash
 source .env
@@ -166,7 +186,7 @@ sequenceDiagram
 
 | Service | Owns |
 |---|---|
-| `gateway` | REST API, API-key check, rate limit, request IDs |
+| `gateway` | REST API and web page, API-key check, rate limit, request IDs |
 | `user-service` | users, API keys, quotas |
 | `orchestrator` | sagas and their history |
 | `container-service` | the catalog, and the only access to Docker; compares both every 60 s |
