@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Containers</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect y='3' width='16' height='10' fill='%23f7c325'/%3E%3Cpath d='M3 3v10M6.3 3v10M9.7 3v10M13 3v10' stroke='%23182b3a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/ui/app.css">
+<script type="module" src="/ui/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1>Container Management System</h1>
+  <p id="quota" class="quota"></p>
+  <nav>
+    <a href="/docs">API docs</a>
+    <button id="forget" class="plain" type="button" hidden>Use another key</button>
+  </nav>
+</header>
+
+<noscript><p class="notice bad">This page needs JavaScript.</p></noscript>
+<p id="notice" class="notice bad" role="alert" hidden></p>
+
+<main id="signin" class="signin" hidden>
+  <h2>Sign in</h2>
+  <form id="keyform">
+    <label for="key">API key</label>
+    <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="cms_…" required>
+    <p id="keyerror" class="error" role="alert"></p>
+    <button type="submit">Show my containers</button>
+  </form>
+  <p>On your own machine, <code>make up</code> wrote a key into the file <code>.env</code>:
+    copy what follows <code>BOOTSTRAP_OPERATOR_API_KEY=</code>.</p>
+  <p>The key stays in this browser tab and is forgotten when you close it.</p>
+</main>
+
+<main id="app" class="app" hidden>
+  <section class="new" aria-labelledby="newtitle">
+    <h2 id="newtitle">New container</h2>
+    <form id="create">
+      <p class="examples">Fill in an example:
+        <button class="plain" type="button" data-example="web">web server</button>,
+        <button class="plain" type="button" data-example="typo">image that does not exist</button>
+      </p>
+      <label for="name">Name</label>
+      <input id="name" name="name" required maxlength="63" autocomplete="off" autocapitalize="none" spellcheck="false"
+        pattern="[a-z0-9][a-z0-9_.\-]*" title="Lowercase letters, digits, '_', '.' and '-', starting with a letter or digit">
+      <label for="image">Image</label>
+      <input id="image" name="image" required maxlength="255" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <div class="pair">
+        <div><label for="cpu">CPU cores</label>
+          <input id="cpu" name="cpu" type="number" required min="0.01" step="0.01" value="0.25"></div>
+        <div><label for="memory">Memory, MiB</label>
+          <input id="memory" name="memory" type="number" required min="6" step="1" value="128"></div>
+      </div>
+      <div class="pair">
+        <div><label for="port">Port it listens on</label>
+          <input id="port" name="port" type="number" min="1" max="65535" step="1" aria-describedby="porthelp"></div>
+        <div><label for="health">Health check path</label>
+          <input id="health" name="health" autocomplete="off" spellcheck="false" pattern="/.*" title="Starts with '/'" placeholder="/"></div>
+      </div>
+      <p id="porthelp" class="help">Leave the port empty for a container without a network service.</p>
+      <details>
+        <summary>More options</summary>
+        <div class="pair">
+          <div><label for="sla">Uptime target, %</label>
+            <input id="sla" name="sla" type="number" min="0.001" max="100" step="any" value="99.5"></div>
+          <div><label for="restart">After a crash</label>
+            <select id="restart" name="restart">
+              <option value="unless-stopped">Restart it</option>
+              <option value="on-failure">Restart it on an error</option>
+              <option value="no">Leave it down</option>
+            </select></div>
+        </div>
+        <label for="env">Environment variables, one NAME=value per line</label>
+        <textarea id="env" name="env" rows="3" autocomplete="off" autocapitalize="none" spellcheck="false"></textarea>
+      </details>
+      <p id="createerror" class="error" role="alert"></p>
+      <button type="submit">Create container</button>
+    </form>
+  </section>
+
+  <section class="yard" aria-labelledby="yardtitle">
+    <h2 id="yardtitle">Containers</h2>
+    <p id="empty" class="empty" hidden>No containers yet. Fill in the web server example and create it to see one start.</p>
+    <ul id="list" class="list"></ul>
+    <button id="more" class="plain" type="button" hidden>Show more containers</button>
+    <p id="toomany" class="empty" hidden>These are the newest 200 containers. The API lists the rest.</p>
+  </section>
+</main>
+
+<p id="status" class="sr" role="status"></p>
+
+<dialog id="confirm" aria-labelledby="confirmtitle">
+  <h2 id="confirmtitle"></h2>
+  <p>It is stopped and removed, with everything stored inside it. This cannot be undone.</p>
+  <form method="dialog">
+    <button value="keep" class="quiet" autofocus>Keep it</button>
+    <button value="delete" class="danger">Delete container</button>
+  </form>
+</dialog>
+</body>
+</html>

@@ -15,3 +15,4 @@ decision that departs from [the PRD](../PRD.md) says so.
 | [0008](0008-saga-failure-policy.md) | When a saga retries, undoes, or gives up | fills gaps |
 | [0009](0009-uptime-rules.md) | What counts as up, down and excluded | yes: `SLABreached` waits 3 min 30 s, not 5 min; adds `ContainerDown` |
 | [0010](0010-go-version.md) | Go 1.27 | no (the plan said 1.25) |
+| [0011](0011-web-page.md) | A small web page, served by the gateway | yes: the PRD has no web UI |

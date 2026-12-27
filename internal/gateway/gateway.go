@@ -77,6 +77,7 @@ func newRouter(cfg Config, b Backends, health *observability.Health, log *slog.L
 		_, _ = w.Write(api.OpenAPI)
 	})
 	r.Handle("/docs*", v5emb.New("Container Management System", "/openapi.yaml", "/docs"))
+	serveWeb(r)
 
 	r.Route("/v1", func(r chi.Router) {
 		r.Use(s.authenticate, s.rateLimit)

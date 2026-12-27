@@ -365,7 +365,7 @@ func TestEveryRouteMatchesTheSpec_FR_GW_01_FR_CS_07(t *testing.T) {
 
 	served := map[string]bool{}
 	require.NoError(t, chi.Walk(f.routes, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
-		if route != "/openapi.yaml" && !strings.HasPrefix(route, "/docs") {
+		if route != "/" && route != "/openapi.yaml" && !strings.HasPrefix(route, "/docs") && !strings.HasPrefix(route, "/ui/") {
 			served[method+" "+route] = true
 		}
 		return nil
