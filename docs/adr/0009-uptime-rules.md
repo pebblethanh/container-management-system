@@ -26,6 +26,13 @@
 - With a target of 99.5%, a container that was up for 30 days breaches only after
   3 h 36 min of downtime; a new one breaches with its first failed probes.
 - The PRD wants the alert *within* 5 min of a container going down and also
-  `for: 5m` on the breach. Both cannot hold. The rule is kept as specified, so the
-  alert fires 5 min after the breach is *seen*, some seconds later than the crash
-  (measured in [results.md](../results.md)).
+  `for: 5m` on the breach. Both cannot hold. The deadline matters more to a user
+  than the rule's wording, so **the rule departs from the PRD: `for: 3m30s`**.
+  At worst the breach shows after 67 s: missed crash event, so next probe and its
+  timeout (17 s), gauge refresh (30 s), scrape (5 s), rule evaluation (15 s). That
+  leaves the alert at 4 min 37 s, or 4 min 47 s with Alertmanager's grouping.
+  `for: 4m` would miss the deadline in that case. Measured in
+  [results.md](../results.md).
+- That deadline counts from the breach. A container with a long good record still
+  has its error budget to use up first (see above), so this alert is not a
+  "container is down" alert.

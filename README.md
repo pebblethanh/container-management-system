@@ -38,7 +38,7 @@ make demo
 
 The first start downloads several GB of images; after that it takes about a
 minute. The demo creates containers, shows a failed request being undone, crashes
-a container, and waits until its SLA alert fires (6 to 7 minutes; `FAST=1 make
+a container, and waits until its SLA alert fires (about 5 minutes; `FAST=1 make
 demo` skips the wait).
 
 | | |

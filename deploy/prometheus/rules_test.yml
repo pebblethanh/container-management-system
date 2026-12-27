@@ -2,14 +2,15 @@
 rule_files: [rules.yml]
 evaluation_interval: 15s
 tests:
-  - name: SLABreached fires after 5 minutes, not before
+  - name: SLABreached fires after 3.5 minutes, not before
     interval: 15s
     input_series:
       - {series: 'cms_container_sla_breached{container_id="a"}', values: '0x4 1x40'}
       - {series: 'cms_container_sla_breached{container_id="b"}', values: '0x44'}
     alert_rule_test:
-      - {eval_time: 6m, alertname: SLABreached}
-      - eval_time: 6m30s
+      # breached from 1m15s
+      - {eval_time: 4m30s, alertname: SLABreached}
+      - eval_time: 4m45s
         alertname: SLABreached
         exp_alerts:
           - exp_labels: {severity: critical, container_id: a}

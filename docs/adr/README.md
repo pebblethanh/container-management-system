@@ -13,5 +13,5 @@ decision that departs from [the PRD](../PRD.md) says so.
 | [0006](0006-docker-socket.md) | Who may use the Docker socket | yes: two infrastructure agents |
 | [0007](0007-monitor-projection.md) | The monitor builds its own view from events | no |
 | [0008](0008-saga-failure-policy.md) | When a saga retries, undoes, or gives up | fills gaps |
-| [0009](0009-uptime-rules.md) | What counts as up, down and excluded | fills gaps |
+| [0009](0009-uptime-rules.md) | What counts as up, down and excluded | yes: `SLABreached` waits 3 min 30 s, not 5 min |
 | [0010](0010-go-version.md) | Go 1.27 | no (the plan said 1.25) |
