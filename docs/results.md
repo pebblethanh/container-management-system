@@ -48,6 +48,10 @@ Not in the PRD: `ContainerDown` reports any crashed container, whatever its SLA 
 left. It fired **78 s** after the crash (`make demo`); a container stopped through
 the API at the same time raised nothing.
 
+Also not in the PRD: alerts on Discord. A test alert sent with the project's
+Alertmanager configuration arrived in a real channel; real crash alerts were only
+sent to a fake Discord server.
+
 ## Which test covers which requirement
 
 | Requirement | Tests |
