@@ -11,6 +11,16 @@ groups:
           summary: Container {{ $labels.container_id }} is below its SLA target
           description: Uptime over the last 30 days is below the target. See the SLA dashboard.
 
+      # Independent of the SLA, whose error budget can hide a crash for hours. The
+      # gauge is absent while a container is stopped on purpose or starting.
+      - alert: ContainerDown
+        expr: cms_container_up == 0
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: Container {{ $labels.container_id }} is down
+          description: It should be running, but its probes have failed for a minute.
+
       # "unless … > 0" rather than "== 0": right after a restart of the
       # orchestrator increase() has no value, which must not reset the alert.
       - alert: SagaStuck

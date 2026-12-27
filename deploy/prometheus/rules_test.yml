@@ -18,6 +18,26 @@ tests:
               summary: Container a is below its SLA target
               description: Uptime over the last 30 days is below the target. See the SLA dashboard.
 
+  # a crashes, b fails three probes and recovers, c is stopped by its user
+  # after a crash (its series ends), d is fine.
+  - name: ContainerDown fires after a minute, not for a short failure or a stop
+    interval: 15s
+    input_series:
+      - {series: 'cms_container_up{container_id="a"}', values: '1x4 0x20'}
+      - {series: 'cms_container_up{container_id="b"}', values: '1x4 0x2 1x18'}
+      - {series: 'cms_container_up{container_id="c"}', values: '1x4 0x2 stale'}
+      - {series: 'cms_container_up{container_id="d"}', values: '1x25'}
+    alert_rule_test:
+      # down from 1m15s
+      - {eval_time: 2m, alertname: ContainerDown}
+      - eval_time: 2m15s
+        alertname: ContainerDown
+        exp_alerts:
+          - exp_labels: {severity: warning, container_id: a}
+            exp_annotations:
+              summary: Container a is down
+              description: It should be running, but its probes have failed for a minute.
+
   - name: SagaStuck needs 10 minutes without a finished saga
     interval: 15s
     input_series:
