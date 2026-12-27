@@ -39,7 +39,7 @@ and prints the command; the README has it too.
 | ✓ | Kafka outage loses nothing | `TestKafkaOutage_NFR_06` |
 | ✓ | Concurrent creates never overshoot | `TestConcurrentCreates_NFR_03` |
 | ✓ | Uptime matches a hand calculation to 0.01% | `TestUptime_FR_MS_03`, on the formula; not as a scripted sequence against a running stack |
-| ✗ | SLA alert within 5 min of a container going down | fired **5 min 18 s** after the crash. The PRD also asks for `for: 5m`, which makes 5 min impossible ([ADR 0009](adr/0009-uptime-rules.md)) |
+| ✓ | SLA alert within 5 min of a container going down | fired **3 min 49 s** after the crash (`make demo`, 27 December 2026), 4 min 47 s at worst by calculation. The rule waits 3 min 30 s instead of the PRD's 5 min, with which it took 5 min 18 s ([ADR 0009](adr/0009-uptime-rules.md)) |
 | ✓ | One `saga_id` search in Kibana finds all four services | `TestLogsOfOneSaga_FR_GW_03`, and looked at in Kibana |
 | ✓ | Linters and scanners clean, coverage met | NFR-09, NFR-12 |
 | – | README works on a clean machine | its commands were run in the sandbox; **not tried on another machine** |

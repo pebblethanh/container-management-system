@@ -1,9 +1,11 @@
 groups:
   - name: cms
     rules:
+      # Not 5m as in the PRD's rule: the alert has to be out within 5 minutes of
+      # the crash, and noticing the breach takes up to a minute (ADR 0009).
       - alert: SLABreached
         expr: cms_container_sla_breached == 1
-        for: 5m
+        for: 3m30s
         labels: {severity: critical}
         annotations:
           summary: Container {{ $labels.container_id }} is below its SLA target
